@@ -49,15 +49,71 @@ void VulkanEngine::init_imgui()
 	style.FramePadding = ImVec2(7.0f, 4.0f);
 	style.ItemSpacing = ImVec2(8.0f, 6.0f);
 	style.WindowRounding = 4.0f;
-	style.FrameRounding = 3.0f;
-	style.GrabRounding = 3.0f;
-	style.Colors[ImGuiCol_WindowBg] = ImVec4(0.045f, 0.055f, 0.075f, 0.96f);
-	style.Colors[ImGuiCol_TitleBg] = ImVec4(0.055f, 0.075f, 0.105f, 1.0f);
-	style.Colors[ImGuiCol_TitleBgActive] = ImVec4(0.075f, 0.130f, 0.190f, 1.0f);
-	style.Colors[ImGuiCol_Header] = ImVec4(0.090f, 0.180f, 0.290f, 0.85f);
-	style.Colors[ImGuiCol_HeaderHovered] = ImVec4(0.110f, 0.250f, 0.390f, 0.95f);
-	style.Colors[ImGuiCol_Button] = ImVec4(0.080f, 0.190f, 0.310f, 0.90f);
-	style.Colors[ImGuiCol_ButtonHovered] = ImVec4(0.110f, 0.270f, 0.440f, 1.0f);
+	style.FrameRounding = 4.0f;
+	style.GrabRounding = 4.0f;
+	style.TabRounding = 4.0f;
+	style.ScrollbarRounding = 4.0f;
+	style.ScrollbarSize = 10.0f;
+	style.WindowBorderSize = 1.0f;
+	style.FrameBorderSize = 1.0f;
+
+	// Neutral greys with one blue accent, the same palette as the
+	// FirstPrinciples editor (itself modeled on the Unreal 5 dark theme).
+	const auto hex = [](unsigned rgb, float alpha = 1.0f) {
+		return ImVec4(((rgb >> 16) & 0xff) / 255.0f, ((rgb >> 8) & 0xff) / 255.0f, (rgb & 0xff) / 255.0f, alpha);
+	};
+	const ImVec4 recessed = hex(0x0f0f0f), background = hex(0x151515), panel = hex(0x242424),
+		header = hex(0x2f2f2f), control = hex(0x383838), hover = hex(0x575757),
+		accent = hex(0x0070e0), selection = hex(0x1d4f8a);
+	ImVec4* c = style.Colors;
+	c[ImGuiCol_Text] = hex(0xc0c0c0);
+	c[ImGuiCol_TextDisabled] = hex(0x5a5a5a);
+	c[ImGuiCol_WindowBg] = panel;
+	c[ImGuiCol_ChildBg] = hex(0x000000, 0.0f);
+	c[ImGuiCol_PopupBg] = hex(0x1a1a1a);
+	c[ImGuiCol_Border] = control;
+	c[ImGuiCol_FrameBg] = recessed;
+	c[ImGuiCol_FrameBgHovered] = hex(0x1f1f1f);
+	c[ImGuiCol_FrameBgActive] = hex(0x1a1a1a);
+	c[ImGuiCol_TitleBg] = background;
+	c[ImGuiCol_TitleBgActive] = background;
+	c[ImGuiCol_TitleBgCollapsed] = background;
+	c[ImGuiCol_MenuBarBg] = background;
+	c[ImGuiCol_ScrollbarBg] = hex(0x000000, 0.0f);
+	c[ImGuiCol_ScrollbarGrab] = hex(0x4a4a4a);
+	c[ImGuiCol_ScrollbarGrabHovered] = hex(0x6a6a6a);
+	c[ImGuiCol_ScrollbarGrabActive] = hex(0x6a6a6a);
+	c[ImGuiCol_CheckMark] = accent;
+	c[ImGuiCol_SliderGrab] = hover;
+	c[ImGuiCol_SliderGrabActive] = accent;
+	c[ImGuiCol_Button] = control;
+	c[ImGuiCol_ButtonHovered] = hover;
+	c[ImGuiCol_ButtonActive] = recessed;
+	c[ImGuiCol_Header] = header;
+	c[ImGuiCol_HeaderHovered] = control;
+	c[ImGuiCol_HeaderActive] = selection;
+	c[ImGuiCol_Separator] = control;
+	c[ImGuiCol_SeparatorHovered] = accent;
+	c[ImGuiCol_SeparatorActive] = accent;
+	c[ImGuiCol_ResizeGrip] = control;
+	c[ImGuiCol_ResizeGripHovered] = accent;
+	c[ImGuiCol_ResizeGripActive] = accent;
+	c[ImGuiCol_Tab] = background;
+	c[ImGuiCol_TabHovered] = hex(0x1f1f1f);
+	c[ImGuiCol_TabSelected] = panel;
+	c[ImGuiCol_TabSelectedOverline] = accent;
+	c[ImGuiCol_TabDimmed] = background;
+	c[ImGuiCol_TabDimmedSelected] = panel;
+	c[ImGuiCol_TabDimmedSelectedOverline] = control;
+	c[ImGuiCol_DockingPreview] = hex(0x0070e0, 0.5f);
+	c[ImGuiCol_DockingEmptyBg] = recessed;
+	c[ImGuiCol_TableHeaderBg] = header;
+	c[ImGuiCol_TableBorderStrong] = control;
+	c[ImGuiCol_TableBorderLight] = hex(0x2a2a2a);
+	c[ImGuiCol_TableRowBgAlt] = hex(0xffffff, 0.02f);
+	c[ImGuiCol_TextSelectedBg] = hex(0x0070e0, 0.6f);
+	c[ImGuiCol_DragDropTarget] = accent;
+	c[ImGuiCol_NavCursor] = accent;
 
 	// this initializes imgui for SDL
 	ImGui_ImplSDL2_InitForVulkan(_window);
