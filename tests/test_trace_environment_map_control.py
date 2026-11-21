@@ -5,7 +5,7 @@ with traceEnvironmentMap false, so SSGI lights ray misses from the analytic
 gradient as the path tracer does.  Until an unattended run could select that,
 no candidate-versus-reference comparison could discharge a gate.
 
-The value parser is checked by static_assert in src/env_flags.h (absent keeps
+The value parser is checked by static_assert in src/Engine/Render/env_flags.h (absent keeps
 the default, each on and off spelling, invalid), so a Debug or Release build is
 that test run.  These checks read the wiring:
 
@@ -21,10 +21,10 @@ import re
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-ENGINE = ROOT / "src" / "vk_engine.cpp"
-FLAGS = ROOT / "src" / "env_flags.h"
-TRACE = ROOT / "src" / "vk_engine_path_trace.cpp"
-HEADER = ROOT / "src" / "vk_engine.h"
+ENGINE = ROOT / "src" / "Engine" / "Render" / "vk_engine.cpp"
+FLAGS = ROOT / "src" / "Engine" / "Render" / "env_flags.h"
+TRACE = ROOT / "src" / "Engine" / "Render" / "vk_engine_path_trace.cpp"
+HEADER = ROOT / "src" / "Engine" / "Render" / "vk_engine.h"
 
 VARIABLE = "MIRABILIS_SSGI_TRACE_ENVIRONMENT_MAP"
 

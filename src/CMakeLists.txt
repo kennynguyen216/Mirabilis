@@ -49,10 +49,12 @@ function(mirabilis_deploy_scripts TARGET)
     VERBATIM)
 endfunction()
 
-add_library(mirabilis_core STATIC scene.cpp scene_math.cpp scene_queries.cpp scene_serialization.cpp player_movement.cpp physics_world.cpp script_host.cpp)
+add_library(mirabilis_core STATIC Engine/Scene/scene.cpp Engine/Scene/scene_math.cpp Engine/Scene/scene_queries.cpp Engine/Scene/scene_serialization.cpp Engine/Gameplay/player_movement.cpp Engine/Physics/physics_world.cpp Engine/Scripting/script_host.cpp)
 target_compile_features(mirabilis_core PUBLIC cxx_std_20)
 target_compile_definitions(mirabilis_core PUBLIC GLM_FORCE_DEPTH_ZERO_TO_ONE)
-target_include_directories(mirabilis_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+# Headers are still included by bare file name, so every source folder is an include root.
+target_include_directories(mirabilis_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}"
+  Engine/Scene Engine/Physics Engine/Scripting Engine/Gameplay)
 target_include_directories(mirabilis_core PRIVATE "${DOTNET_HOST_NATIVE}")
 target_compile_definitions(mirabilis_core PUBLIC
   MIRABILIS_SCRIPT_PROJECT="${PROJECT_SOURCE_DIR}/scripting"
@@ -81,58 +83,58 @@ if(MIRABILIS_BUILD_ENGINE)
 
 # Add source to this project's executable.
 add_executable (engine 
-  main.cpp
-  vk_types.h
-  env_flags.h
-  r4_contributions.h
-  vk_initializers.cpp
-  vk_initializers.h
-  vk_images.h
-  vk_images.cpp 
-  vk_descriptors.h
-  vk_descriptors.cpp
-  vk_pipelines.h
-  vk_pipelines.cpp
-  vk_engine.h
-  vk_engine.cpp
-  vk_engine_render_helpers.h
-  vk_engine_path_trace.cpp
-  path_trace_scene.cpp
-  vk_engine_editor.cpp
-  vk_engine_ibl.cpp
-  vk_engine_gameplay.cpp
-  vk_engine_input.cpp
-  vk_engine_materials.cpp
-  vk_engine_portals.cpp
-  vk_engine_renderer.cpp
-  vk_engine_debug_views.cpp
-  vk_engine_post_process.cpp
-  vk_engine_prepass.cpp
-  vk_engine_shadows.cpp
-  vk_engine_ssgi.cpp
-  vk_engine_ssao.cpp
-  vk_engine_sdf.cpp
-  vk_engine_surface_cache.cpp
-  vk_engine_resources.cpp
-  vk_engine_scene.cpp
-  vk_engine_scene_materials.cpp
-  vk_engine_scene_io.cpp
-  vk_engine_ui.cpp
-  vk_loader.h
-  vk_loader.cpp
-  tangents.h
-  tangents.cpp
-  camera.h
-  camera.cpp
-  world.h
-  scene.h
-  portal.h
-  player_movement.h
+  Editor/main.cpp
+  Engine/Render/vk_types.h
+  Engine/Render/env_flags.h
+  Engine/Render/r4_contributions.h
+  Engine/Render/vk_initializers.cpp
+  Engine/Render/vk_initializers.h
+  Engine/Render/vk_images.h
+  Engine/Render/vk_images.cpp 
+  Engine/Render/vk_descriptors.h
+  Engine/Render/vk_descriptors.cpp
+  Engine/Render/vk_pipelines.h
+  Engine/Render/vk_pipelines.cpp
+  Engine/Render/vk_engine.h
+  Engine/Render/vk_engine.cpp
+  Engine/Render/vk_engine_render_helpers.h
+  Engine/Render/vk_engine_path_trace.cpp
+  Engine/Render/path_trace_scene.cpp
+  Editor/vk_engine_editor.cpp
+  Engine/Render/vk_engine_ibl.cpp
+  Engine/Gameplay/vk_engine_gameplay.cpp
+  Engine/vk_engine_input.cpp
+  Engine/Render/vk_engine_materials.cpp
+  Engine/Render/vk_engine_portals.cpp
+  Engine/Render/vk_engine_renderer.cpp
+  Engine/Render/vk_engine_debug_views.cpp
+  Engine/Render/vk_engine_post_process.cpp
+  Engine/Render/vk_engine_prepass.cpp
+  Engine/Render/vk_engine_shadows.cpp
+  Engine/Render/vk_engine_ssgi.cpp
+  Engine/Render/vk_engine_ssao.cpp
+  Engine/Render/vk_engine_sdf.cpp
+  Engine/Render/vk_engine_surface_cache.cpp
+  Engine/Render/vk_engine_resources.cpp
+  Engine/Scene/vk_engine_scene.cpp
+  Engine/Render/vk_engine_scene_materials.cpp
+  Engine/Scene/vk_engine_scene_io.cpp
+  Editor/vk_engine_ui.cpp
+  Engine/Render/vk_loader.h
+  Engine/Render/vk_loader.cpp
+  Engine/Render/tangents.h
+  Engine/Render/tangents.cpp
+  Engine/Render/camera.h
+  Engine/Render/camera.cpp
+  Engine/Scene/world.h
+  Engine/Scene/scene.h
+  Engine/Gameplay/portal.h
+  Engine/Gameplay/player_movement.h
 )
 
 set_property(TARGET engine PROPERTY CXX_STANDARD 20)
 target_compile_definitions(engine PUBLIC GLM_FORCE_DEPTH_ZERO_TO_ONE)
-target_include_directories(engine PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_include_directories(engine PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" Engine/Render)
 
 target_link_libraries(engine PUBLIC mirabilis_core vma glm Vulkan::Vulkan fmt::fmt stb_image SDL2::SDL2 vkbootstrap imgui imguizmo fastgltf::fastgltf fastgltf_simdjson)
 mirabilis_deploy_scripts(engine)

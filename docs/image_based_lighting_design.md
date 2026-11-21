@@ -29,7 +29,7 @@ The flat ambient model stays reachable through one toggle for comparison.
 
 ## Current state
 
-- `set_skybox` (`src/vk_engine_resources.cpp`) loads the selected panorama with
+- `set_skybox` (`src/Engine/Render/vk_engine_resources.cpp`) loads the selected panorama with
   a full mip chain as RGBA16F (HDR) or sRGB (8-bit). For HDR it also computes
   `_skyboxIndirectClamp`, the 99.9th luminance percentile, above which a pixel
   belongs to the sun disk that the shadow-mapped direct term already delivers.

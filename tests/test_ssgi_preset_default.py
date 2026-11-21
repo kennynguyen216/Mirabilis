@@ -16,9 +16,9 @@ import re
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-HEADER = ROOT / "src" / "vk_engine.h"
-ENGINE = ROOT / "src" / "vk_engine.cpp"
-SSGI = ROOT / "src" / "vk_engine_ssgi.cpp"
+HEADER = ROOT / "src" / "Engine" / "Render" / "vk_engine.h"
+ENGINE = ROOT / "src" / "Engine" / "Render" / "vk_engine.cpp"
+SSGI = ROOT / "src" / "Engine" / "Render" / "vk_engine_ssgi.cpp"
 
 # The current quality table, in the order
 # apply_ssgi_quality_preset() assigns: halfResolution, raysPerPixel, stepCount,

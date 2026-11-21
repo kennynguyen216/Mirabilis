@@ -118,9 +118,9 @@ sun/shadow pass for primary direct lighting, and it must not add the sun twice.
 ### Raster and SSGI path
 
 The raster frame sequence is controlled by `VulkanEngine::draw()` in
-`src/vk_engine.cpp`. Its relevant resources and functions are declared in
-`src/vk_engine.h`, and the SSGI passes are implemented in
-`src/vk_engine_renderer.cpp`.
+`src/Engine/Render/vk_engine.cpp`. Its relevant resources and functions are declared in
+`src/Engine/Render/vk_engine.h`, and the SSGI passes are implemented in
+`src/Engine/Render/vk_engine_renderer.cpp`.
 
 The current SSGI contract already provides:
 
@@ -149,7 +149,7 @@ while SSGI is active, avoiding double counting.
 
 ### Complete-scene software tracer
 
-`src/vk_engine_path_trace.cpp` already supplies:
+`src/Engine/Render/vk_engine_path_trace.cpp` already supplies:
 
 - persistent CPU trace mesh data;
 - world-space `TraceTriangle` and `TraceMaterial` arrays;
@@ -1231,14 +1231,14 @@ Expected files to modify or add:
 
 | File | Planned responsibility |
 |---|---|
-| `src/vk_engine.h` | hybrid mode/settings/resources, backend capability state |
-| `src/vk_types.h` | queue/result structs and shared trace-scene ABI |
-| `src/vk_engine.cpp` | frame-graph ordering, mode fallback, environment controls |
-| `src/vk_engine_renderer.cpp` | resource creation, descriptors, candidate/trace/merge dispatches, timestamps |
-| `src/vk_engine_path_trace.cpp` | refactor shared trace-scene ownership without changing reference output |
-| `src/vk_engine_editor.cpp` | hybrid controls, status, counters, debug views |
-| `src/vk_engine_scene.cpp` | trace-scene dirty tracking and update timing |
-| `src/vk_engine_resources.cpp` | optional AS-compatible buffer usage as needed |
+| `src/Engine/Render/vk_engine.h` | hybrid mode/settings/resources, backend capability state |
+| `src/Engine/Render/vk_types.h` | queue/result structs and shared trace-scene ABI |
+| `src/Engine/Render/vk_engine.cpp` | frame-graph ordering, mode fallback, environment controls |
+| `src/Engine/Render/vk_engine_renderer.cpp` | resource creation, descriptors, candidate/trace/merge dispatches, timestamps |
+| `src/Engine/Render/vk_engine_path_trace.cpp` | refactor shared trace-scene ownership without changing reference output |
+| `src/Editor/vk_engine_editor.cpp` | hybrid controls, status, counters, debug views |
+| `src/Engine/Scene/vk_engine_scene.cpp` | trace-scene dirty tracking and update timing |
+| `src/Engine/Render/vk_engine_resources.cpp` | optional AS-compatible buffer usage as needed |
 | `shaders/ssgi.comp` | classification, reservoir candidate selection, screen-only result |
 | `shaders/hybrid_trace_software.comp` | software queue consumption and lighting |
 | `shaders/hybrid_trace_ray_query.comp` | optional ray-query queue consumption |

@@ -50,7 +50,7 @@ def run(name, configuration, flags, seconds=400):
     return logs, result
 
 def manifest():
-    paths = sorted([*REPO.glob('src/*'), *REPO.glob('shaders/*.spv'), *REPO.glob('assets/scenes/*.json')])
+    paths = sorted([*REPO.glob('src/**/*'), *REPO.glob('shaders/*.spv'), *REPO.glob('assets/scenes/*.json')])
     paths = [p for p in paths if p.is_file()]
     state = {'revision':subprocess.check_output(['git','rev-parse','HEAD'],cwd=REPO,text=True).strip(), 'status':subprocess.check_output(['git','status','--short'],cwd=REPO,text=True), 'inputSha256':{str(p.relative_to(REPO)):digest(p) for p in paths}, 'protocol':{'window':'1600x900','warmup':120,'measured':600,'runs':3,'validation':'Release off; Debug on','timing':'steady_clock loop start-to-start wallDeltaTime including previous present/wait','frameCap':'disabled','presentRequest':'MAILBOX, FIFO fallback','collisionTolerance':{'absolute':1e-5,'relative':1e-6}}, 'environment':{'platform':platform.platform(),'python':platform.python_version(),'VulkanSDK':os.environ.get('VULKAN_SDK')}}
     if os.name == 'nt':

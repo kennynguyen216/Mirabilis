@@ -63,7 +63,7 @@ class GIStability(unittest.TestCase):
         lookup = shader("surface_cache_lookup.glsl")
         self.assertIn("cardUV, texel, sameSurfaceMargin, 2, lightingRadius)", lookup,
                       "GI must filter the cached sun shadow as well as the sky")
-        cache = (ROOT / "src" / "vk_engine_surface_cache.cpp").read_text(encoding="utf-8")
+        cache = (ROOT / "src" / "Engine" / "Render" / "vk_engine_surface_cache.cpp").read_text(encoding="utf-8")
         update = cache.split("void VulkanEngine::update_surface_cache_radiosity(")[1]
         self.assertIn("writer.write_image(11, _surfaceCache.sky.imageView", update)
 
@@ -77,7 +77,7 @@ class GIStability(unittest.TestCase):
         self.assertIn("rayQueryGetIntersectionTEXT(query, true)", hardware)
         self.assertIn("lumen_hit_radiance(p, rayClass)", hardware)
         self.assertIn("return lumen_hit_radiance(p, rayClass);", body.split("#else")[1])
-        engine = (ROOT / "src" / "vk_engine.cpp").read_text(encoding="utf-8")
+        engine = (ROOT / "src" / "Engine" / "Render" / "vk_engine.cpp").read_text(encoding="utf-8")
         self.assertLess(engine.index("_ssgi.screenTraceEnabled = !_rayQueryShadows;"),
                         engine.index('apply_env_flag("MIRABILIS_SSGI_SCREEN_TRACE"'),
                         "Use exact world tracing by default, retaining explicit overrides")
@@ -86,14 +86,14 @@ class GIStability(unittest.TestCase):
         body = shader("surface_cache_radiosity.comp")
         self.assertIn("uvec2 local = work + PushConstants.tile.xy", body)
         self.assertIn("(vec2(local) + 0.5) / vec2(PushConstants.rect.zw)", body)
-        cache = (ROOT / "src" / "vk_engine_surface_cache.cpp").read_text(encoding="utf-8")
+        cache = (ROOT / "src" / "Engine" / "Render" / "vk_engine_surface_cache.cpp").read_text(encoding="utf-8")
         self.assertIn("(budget - texels) / rect.z", cache)
         self.assertIn("if (regionUpdate.row == 0)", cache)
         self.assertIn("card.rect.y + regionUpdate.row", cache)
         self.assertIn("region.extent = {card.rect.z, regionUpdate.rows, 1}", cache)
 
     def test_pending_gpu_work_is_not_a_fatal_timeout(self):
-        body = (ROOT / "src" / "vk_engine.cpp").read_text(encoding="utf-8")
+        body = (ROOT / "src" / "Engine" / "Render" / "vk_engine.cpp").read_text(encoding="utf-8")
         self.assertIn("while (result == VK_TIMEOUT)", body)
         self.assertIn("wait_for_gpu_fence(_device, get_current_frame()._renderFence)", body)
         self.assertIn("wait_for_gpu_fence(_device, _immFence)", body)
@@ -102,7 +102,7 @@ class GIStability(unittest.TestCase):
                       "FPS must report real time, not the physics clamp's 10 FPS floor")
 
     def test_scene_rebuild_reserves_packing_memory_before_appending(self):
-        body = (ROOT / "src" / "vk_engine_path_trace.cpp").read_text(encoding="utf-8")
+        body = (ROOT / "src" / "Engine" / "Render" / "vk_engine_path_trace.cpp").read_text(encoding="utf-8")
         body = body.split("void VulkanEngine::update_trace_scene()")[1]
         self.assertLess(body.index("triangles.reserve(triangleCapacity)"), body.index("triangles.push_back(t)"))
         self.assertLess(body.index("texels.reserve(texelCapacity)"), body.index("texels.insert("))
@@ -116,7 +116,7 @@ class GIStability(unittest.TestCase):
         self.assertIn("readSky, bilinearSky, readLighting, 1)", shader("surface_cache_lookup.glsl"))
 
     def test_cache_history_counts_samples_not_skipped_frames(self):
-        cache = (ROOT / "src" / "vk_engine_surface_cache.cpp").read_text(encoding="utf-8")
+        cache = (ROOT / "src" / "Engine" / "Render" / "vk_engine_surface_cache.cpp").read_text(encoding="utf-8")
         self.assertIn("1.0f / float(updates + 1), _surfaceCache.radiosityBlend", cache)
         self.assertNotIn("cardLastUpdate", cache)
         relight = cache.split("void VulkanEngine::light_surface_cache()")[1].split("void VulkanEngine::measure_surface_cache_coverage")[0]

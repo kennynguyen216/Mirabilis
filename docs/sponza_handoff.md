@@ -32,7 +32,7 @@ Target: `assets/scenes/sponza_showcase.json`, RTX 3060 Laptop GPU.
 
 ### Step 1 — base color is now sRGB
 
-`src/vk_loader.cpp` uploaded **every** glTF image as
+`src/Engine/Render/vk_loader.cpp` uploaded **every** glTF image as
 `VK_FORMAT_R8G8B8A8_UNORM`, so all Sponza base color was lit as though sRGB
 bytes were linear values. This was the single largest color error in the raster
 path.
@@ -82,7 +82,7 @@ has no visual effect until the BRDF lands.
 
 `samplerAnisotropy` was never requested anywhere, so no sampler could use it.
 
-- `src/vk_engine.cpp` requests it via `physicalDevice.enable_features_if_present`
+- `src/Engine/Render/vk_engine.cpp` requests it via `physicalDevice.enable_features_if_present`
   — *requested, not required*, per the design doc's fallback requirement, so a
   device lacking it still runs on trilinear instead of failing device selection.
 - `_maxSamplerAnisotropy` is read from `VkPhysicalDeviceProperties::limits` and

@@ -89,7 +89,7 @@ vec3 ambient = sceneData.screenSpaceSettings.z > 0.5
 ```
 
 The main camera subsequently receives filtered indirect light from
-`VulkanEngine::draw_ssgi_composite()` in `src/vk_engine_renderer.cpp`.
+`VulkanEngine::draw_ssgi_composite()` in `src/Engine/Render/vk_engine_renderer.cpp`.
 
 The resulting main-camera lighting is conceptually:
 
@@ -99,7 +99,7 @@ baseColor * rasterDirectSun + filteredSSGI
 
 ### Portal-camera shading
 
-`VulkanEngine::build_portal_scene_data()` in `src/vk_engine_portals.cpp`
+`VulkanEngine::build_portal_scene_data()` in `src/Engine/Render/vk_engine_portals.cpp`
 explicitly clears portal-camera screen-space flags:
 
 ```cpp
@@ -586,11 +586,11 @@ Required statistics:
 
 | File | Responsibility |
 |---|---|
-| `src/vk_engine.h` | portal GI resources, histories, stable view keys, settings |
-| `src/vk_engine.cpp` | revised frame ordering and teleport history policy |
-| `src/vk_engine_portals.cpp` | virtual-camera targets, scene data, recursive scheduling, compositing |
-| `src/vk_engine_renderer.cpp` | reusable camera-specific G-buffer and GI dispatch interfaces |
-| `src/vk_engine_editor.cpp` | portal GI status, quality, timings, and debug views |
+| `src/Engine/Render/vk_engine.h` | portal GI resources, histories, stable view keys, settings |
+| `src/Engine/Render/vk_engine.cpp` | revised frame ordering and teleport history policy |
+| `src/Engine/Render/vk_engine_portals.cpp` | virtual-camera targets, scene data, recursive scheduling, compositing |
+| `src/Engine/Render/vk_engine_renderer.cpp` | reusable camera-specific G-buffer and GI dispatch interfaces |
+| `src/Editor/vk_engine_editor.cpp` | portal GI status, quality, timings, and debug views |
 | `shaders/portal_view.frag` | remove the unmatched constant-ambient path |
 | `shaders/mesh.frag` | share lighting decomposition where practical |
 | `shaders/ssgi.comp` | accept camera-specific descriptors and matrices |

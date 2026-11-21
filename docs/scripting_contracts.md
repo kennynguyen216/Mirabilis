@@ -33,7 +33,7 @@ owned and are communicated before use. Workers branch from this commit.
 
 ## ABI
 
-src/script_abi.h is the exact, ordered Cdecl ABI v1; managed mirror must match all
+src/Engine/Scripting/script_abi.h is the exact, ordered Cdecl ABI v1; managed mirror must match all
 sizes/offsets and table sizes. Status is uint32, flags uint8. Entity is exactly
 24 bytes (epoch0/entity8/reserved12/persistentId16), reserved=0. Vec3 is12 and
 TRS is36, position/rotation/scale with Euler radians Y*X*Z. Utf8 is pointer+uint32

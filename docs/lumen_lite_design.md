@@ -113,7 +113,7 @@ Resolved by R1 at `bac9b45`, retained so the evidence trail stays readable:
 
 - `MIRABILIS_LUMEN_LITE`, `MIRABILIS_SSGI_PROBES`, and `MIRABILIS_SSGI_HZB` tested variable
   presence, so `=0` enabled them. They now parse `0`/`false`/`off`/`no` as disabled through
-  `parse_env_bool` in `src/env_flags.h`, and an invalid value warns and stays disabled.
+  `parse_env_bool` in `src/Engine/Render/env_flags.h`, and an invalid value warns and stays disabled.
   Every other `MIRABILIS_*` variable is still presence-based.
 - The material-debug shader constants were two positions out of sync with the C++ enum, so
   nine debug views showed the wrong buffer. `tests/test_debug_view_modes.py` now fails if they
@@ -537,7 +537,7 @@ The two paths do not light a ray miss the same way:
 
 - the software path tracer fills misses from the **analytic gradient**;
 - SSGI fills misses from the **selected skybox**, because `traceEnvironmentMap` defaults
-  to true (`SSGIState`, `src/vk_engine.h`).
+  to true (`SSGIState`, `src/Engine/Render/vk_engine.h`).
 
 A candidate compared against an R3 reference must therefore run with `traceEnvironmentMap`
 false, so both paths light misses from the analytic gradient. No other environment
@@ -779,10 +779,10 @@ Rollback is a valid result, not a failure to deliver.
 
 | Area | Primary location |
 |---|---|
-| Feature flags, frame scheduling, preset startup | `src/vk_engine.cpp` |
+| Feature flags, frame scheduling, preset startup | `src/Engine/Render/vk_engine.cpp` |
 | SSGI/Lumen trace orchestration | SSGI renderer source and associated shaders |
-| Surface cache and radiosity synchronization | `src/vk_engine_surface_cache.cpp` |
-| Distance fields | `src/vk_engine_sdf.cpp` and distance-field shaders |
+| Surface cache and radiosity synchronization | `src/Engine/Render/vk_engine_surface_cache.cpp` |
+| Distance fields | `src/Engine/Render/vk_engine_sdf.cpp` and distance-field shaders |
 | Material debug modes | C++ render-mode enum and material/debug shaders |
 | Test scenes/cameras | `assets/scenes`, benchmark scripts, and capture metadata |
 

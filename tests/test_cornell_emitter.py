@@ -1,13 +1,13 @@
 """The Cornell ceiling emitter has to face the room it is supposed to light.
 
 The emitter is the built-in "floor" quad: a unit quad in the XZ plane whose
-vertex normals and winding both give +Y (src/vk_engine_resources.cpp,
+vertex normals and winding both give +Y (src/Engine/Render/vk_engine_resources.cpp,
 init_default_meshes).  Authored at the ceiling with no rotation it emitted
 upward, into the sealed ceiling slab 0.02 above it, and the room was lit only
 because the path tracer takes an absolute cosine at the light and the raster
 passes cull nothing.  That made the scene useless as an orientation test.
 
-This mirrors to_matrix() in src/scene.cpp -- yaw, then pitch, then roll -- so
+This mirrors to_matrix() in src/Engine/Scene/scene.cpp -- yaw, then pitch, then roll -- so
 re-authoring the scene in the editor and saving rotation back to zero fails
 here rather than in an image nobody diffs.
 
@@ -21,7 +21,7 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SCENE = ROOT / "assets" / "scenes" / "gi_cornell_box.json"
 
-# src/vk_engine_resources.cpp: init_default_meshes(), the "floor" asset.
+# src/Engine/Render/vk_engine_resources.cpp: init_default_meshes(), the "floor" asset.
 QUAD_CORNERS = [
     (-0.5, 0.0, -0.5),
     (0.5, 0.0, -0.5),
@@ -33,7 +33,7 @@ QUAD_VERTEX_NORMAL = (0.0, 1.0, 0.0)
 
 
 def rotation_matrix(rotation):
-    """to_matrix() in src/scene.cpp, rotation only, as row-major 3x3."""
+    """to_matrix() in src/Engine/Scene/scene.cpp, rotation only, as row-major 3x3."""
     def axis(angle, a):
         c, s = math.cos(angle), math.sin(angle)
         if a == "y":
