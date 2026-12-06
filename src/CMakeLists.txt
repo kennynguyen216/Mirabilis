@@ -62,7 +62,27 @@ target_compile_definitions(mirabilis_core PUBLIC
   MIRABILIS_SCRIPT_DOTNET="${DOTNET_EXECUTABLE}"
   MIRABILIS_SCRIPT_CONFIGURATION="$<CONFIG>")
 target_link_libraries(mirabilis_core PUBLIC glm EnTT::EnTT fastgltf_simdjson Jolt)
+
+# Platform layer, allocators, fibers and the job system, ported from FirstPrinciples.
+# Included as "HAL/..." and "Core/..." from the src root.
+add_library(mirabilis_foundation STATIC
+  HAL/PlatformMemory.cpp HAL/PlatformFiber.cpp HAL/PlatformMisc.cpp
+  Core/Log.cpp
+  Core/Memory/Allocator.cpp Core/Memory/ArenaAllocator.cpp Core/Memory/HeapAllocator.cpp
+  Core/Memory/PageAllocator.cpp Core/Memory/PoolAllocator.cpp Core/Memory/SizeClassAllocator.cpp
+  Core/Jobs/FiberPool.cpp Core/Jobs/JobSystem.cpp)
+target_compile_features(mirabilis_foundation PUBLIC cxx_std_20)
+target_include_directories(mirabilis_foundation PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_compile_definitions(mirabilis_foundation PUBLIC $<$<CONFIG:Debug>:FP_DEBUG>)
+if(WIN32)
+  target_compile_definitions(mirabilis_foundation PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS)
+endif()
+
 if(BUILD_TESTING)
+  add_executable(mirabilis_foundation_tests ../tests/foundation/main.cpp ../tests/foundation/hal_tests.cpp
+    ../tests/foundation/log_tests.cpp ../tests/foundation/memory_tests.cpp ../tests/foundation/fiber_tests.cpp ../tests/foundation/job_tests.cpp)
+  target_link_libraries(mirabilis_foundation_tests PRIVATE mirabilis_foundation doctest::doctest)
+  add_test(NAME mirabilis_foundation_tests COMMAND mirabilis_foundation_tests)
   add_executable(mirabilis_core_tests ../tests/core_smoke.cpp ../tests/scene_ecs_tests.cpp ../tests/scene_serialization_tests.cpp ../tests/physics_tests.cpp ../tests/script_tests.cpp)
   target_link_libraries(mirabilis_core_tests PRIVATE mirabilis_core doctest::doctest)
   target_compile_definitions(mirabilis_core_tests PRIVATE MIRABILIS_TEST_SOURCE_DIR="${PROJECT_SOURCE_DIR}")

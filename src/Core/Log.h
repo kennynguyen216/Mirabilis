@@ -14,8 +14,8 @@ namespace FP
 		Error,
 	};
 
-	// Logging backed by spdlog. Lines go to the console (warnings and errors to stderr), to a log file
-	// once OpenFile is called, to the debugger output on Windows and to any sinks added here.
+	// Lines go to the console (warnings and errors to stderr), to a log file once OpenFile is
+	// called, to the debugger output on Windows and to any sinks added here.
 	namespace Log
 	{
 		using SinkFn = void (*)(LogLevel level, const char* message, void* userData);
@@ -36,9 +36,6 @@ namespace FP
 
 		// Writes out anything buffered. Only verbose lines ever wait in the buffer.
 		void Flush();
-
-		// For ModuleContext so loaded modules log through the host.
-		void* GetSharedState();
 	}
 }
 
