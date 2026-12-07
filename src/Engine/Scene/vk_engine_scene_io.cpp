@@ -270,6 +270,11 @@ bool VulkanEngine::request_quit()
         return true;
     }
     _dirtyPrompt = {DirtyPromptAction::Quit, true, {}};
+    // A minimized window renders no UI, so the prompt would be invisible; bring it back.
+    if (_window) {
+        SDL_RestoreWindow(_window);
+        SDL_RaiseWindow(_window);
+    }
     return false;
 }
 
