@@ -213,7 +213,8 @@ bool hzb_march(vec3 origin, vec3 direction, out vec2 hitUV, out float hitDepth,
         vec2 tBoundary = (boundary - p0.xy) * inverse;
         tBoundary = mix(tBoundary, vec2(1e30), lessThan(tBoundary, vec2(t)));
         float tExit = min(min(tBoundary.x, tBoundary.y), tEnd);
-        vec2 range = texelFetch(hzbDepth, ivec2(cell), level).rg;
+        vec2 range = texelFetch(hzbDepth,
+            clamp(ivec2(cell), ivec2(0), textureSize(hzbDepth, level) - 1), level).rg;
         float nearest = range.r;
         float zExit = p0.z + d.z * tExit;
         // Skippable if the ray is in front of everything in this cell for as
