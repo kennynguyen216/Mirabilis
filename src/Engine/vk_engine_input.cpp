@@ -57,9 +57,13 @@ bool VulkanEngine::process_event(const SDL_Event& e)
         return true;
     }
 
+    // Hotkeys below must not fire while a text field has the keyboard.
+    const bool typingInTextField = ImGui::GetIO().WantTextInput;
+
     if (e.type == SDL_KEYDOWN &&
         e.key.keysym.sym == SDLK_TAB &&
-        e.key.repeat == 0) {
+        e.key.repeat == 0 &&
+        !typingInTextField) {
         set_editor_mode(!_editorMode);
     }
 
@@ -138,11 +142,12 @@ bool VulkanEngine::process_event(const SDL_Event& e)
     if (!_editorMode &&
         e.type == SDL_KEYDOWN &&
         e.key.keysym.sym == SDLK_r &&
-        e.key.repeat == 0) {
+        e.key.repeat == 0 &&
+        !typingInTextField) {
         retract_portals();
     }
 
-    if (!_editorMode && e.type == SDL_KEYDOWN && e.key.repeat == 0) {
+    if (!_editorMode && e.type == SDL_KEYDOWN && e.key.repeat == 0 && !typingInTextField) {
         if (e.key.keysym.sym == SDLK_F1) {
             respawn_player();
         } else if (e.key.keysym.sym == SDLK_F2) {
