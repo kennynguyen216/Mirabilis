@@ -475,7 +475,8 @@ struct GLTFMetallic_Roughness {
         VkDevice device,
         MaterialPass pass,
         const MaterialResources& resources,
-        DescriptorAllocatorGrowable& descriptorAllocator);
+        DescriptorAllocatorGrowable& descriptorAllocator,
+        VkDescriptorSet reuseSet = VK_NULL_HANDLE);
     // Writes every binding of an existing material set.  write_material() and
     // the editor's in-place material update both go through here.
     void write_material_set(
@@ -630,6 +631,9 @@ class VulkanEngine{
     // Material sets for scene objects. Separate so a scene load can reset them all at once
     // instead of leaking one set per material per load.
     DescriptorAllocatorGrowable _sceneMaterialDescriptors;
+    // Sets of destroyed entities' materials, reused by the next new runtime so entities destroyed and
+    // recreated (Reset Play, deletes) do not grow the pools. Emptied whenever the pools are reset.
+    std::vector<VkDescriptorSet> _freeSceneMaterialSets;
 
     VkDescriptorSet _drawImageDescriptors;
     VkDescriptorSetLayout _drawImageDescriptorLayout;

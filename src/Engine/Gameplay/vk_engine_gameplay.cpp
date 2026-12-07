@@ -460,6 +460,10 @@ void VulkanEngine::cleanup_scene_entity(EntityRef object)
     _previousSceneModelTransforms.erase(id);
     if (const auto material = _sceneMaterialRuntimes.find(id);
         material != _sceneMaterialRuntimes.end()) {
+        // Callers have waited for the GPU. Keep the set for the next material instead of leaking it.
+        if (material->second.initialized && material->second.material.materialSet != VK_NULL_HANDLE) {
+            _freeSceneMaterialSets.push_back(material->second.material.materialSet);
+        }
         if (material->second.constantsBuffer.buffer != VK_NULL_HANDLE) {
             destroy_buffer(material->second.constantsBuffer);
         }
