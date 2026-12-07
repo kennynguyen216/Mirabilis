@@ -737,6 +737,10 @@ void VulkanEngine::draw_editor_menu()
         return;
     }
 
+    // A popup must be opened in the ID scope its BeginPopupModal runs in, which is outside the menus.
+    bool openSaveAs = false;
+    bool openImport = false;
+
     if (ImGui::BeginMenu("File")) {
         if (ImGui::MenuItem("Save Scene", "Ctrl+S")) {
             save_editor_scene();
@@ -749,7 +753,7 @@ void VulkanEngine::draw_editor_menu()
                 _editorInputs.sceneName.data(),
                 _sceneDocument.activeFilename.data(),
                 copyLength);
-            ImGui::OpenPopup("Save Scene As");
+            openSaveAs = true;
         }
         if (ImGui::MenuItem("Reload Current Scene")) {
             request_scene_load(DirtyPromptAction::Reload);
@@ -867,7 +871,7 @@ void VulkanEngine::draw_editor_menu()
         ImGui::Separator();
         if (ImGui::MenuItem("Import GLB/glTF...")) {
             _editorInputs.gltfPath.fill('\0');
-            ImGui::OpenPopup("Import GLB/glTF");
+            openImport = true;
         }
         ImGui::EndMenu();
     }
@@ -1055,6 +1059,9 @@ void VulkanEngine::draw_editor_menu()
     ImGui::EndMainMenuBar();
 
     draw_dirty_prompt();
+
+    if (openSaveAs) ImGui::OpenPopup("Save Scene As");
+    if (openImport) ImGui::OpenPopup("Import GLB/glTF");
 
     if (ImGui::BeginPopupModal(
             "Save Scene As", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
