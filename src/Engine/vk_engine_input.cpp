@@ -1,6 +1,7 @@
 #include "vk_engine.h"
 
 #include <SDL.h>
+#include "env_flags.h"
 #include <fstream>
 #include <filesystem>
 
@@ -52,6 +53,12 @@ bool VulkanEngine::process_event(const SDL_Event& e)
     ImGui_ImplSDL2_ProcessEvent(&e);
 
     if(e.type == SDL_KEYDOWN && e.key.keysym.sym == SDLK_ESCAPE) {
+        // Esc in Play goes back to the editor instead of closing the engine. Scripted test runs
+        // keep the old behaviour below: Esc is forwarded to scripts and quits.
+        if (!automated_run_environment() && !_editorMode) {
+            set_editor_mode(true);
+            return false;
+        }
         if (!_editorMode && _scriptHost && _mouseCaptured && !ImGui::GetIO().WantCaptureKeyboard)
             _scriptHost->input().event(mirabilis::scripting::Key::Escape,true,e.key.repeat != 0);
         return true;

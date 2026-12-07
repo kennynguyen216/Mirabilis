@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdlib>
+#include <cstring>
 #include <string_view>
 
 // Boolean environment variables, parsed one way everywhere.  Presence used to
@@ -225,3 +227,27 @@ static_assert(parse_env_int("1 2").status == EnvIntStatus::Invalid);
 static_assert(parse_env_int("-").status == EnvIntStatus::Invalid);
 static_assert(parse_env_int("+").status == EnvIntStatus::Invalid);
 static_assert(parse_env_int("--1").status == EnvIntStatus::Invalid);
+
+// True when a MIRABILIS_TEST_* or MIRABILIS_CINEMATIC variable drives this run.  Those runs are
+// scripts: they rely on Esc quitting the engine and on a dirty scene being saved on exit, so the
+// interactive safeguards (Esc leaves Play, unsaved-changes prompts) stand aside for them.  Read
+// once; a run is automated from its first frame or not at all.
+inline bool automated_run_environment()
+{
+    static const bool automated = [] {
+#if defined(_WIN32)
+        char** variables = _environ;
+#else
+        extern char** environ;
+        char** variables = environ;
+#endif
+        for (char** entry = variables; entry && *entry; ++entry) {
+            if (std::strncmp(*entry, "MIRABILIS_TEST_", 15) == 0 ||
+                std::strncmp(*entry, "MIRABILIS_CINEMATIC", 19) == 0) {
+                return true;
+            }
+        }
+        return false;
+    }();
+    return automated;
+}
