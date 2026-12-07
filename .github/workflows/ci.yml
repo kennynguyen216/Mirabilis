@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Scene, physics and scripting tests plus the Python checks. No GPU needed.
+  tests:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install numpy pillow
+      - name: Configure
+        run: cmake -S . -B build -DMIRABILIS_BUILD_ENGINE=OFF
+      - name: Build
+        run: cmake --build build --config Debug --parallel
+      - name: C++ and C# tests
+        run: ctest --test-dir build -C Debug --output-on-failure
+      - name: Python tests
+        run: python -m unittest discover -s tests -p "test_*.py"
+
+  # Compiles the Vulkan editor and every shader. Runners have no GPU, so it is not run.
+  engine:
+    runs-on: windows-latest
+    env:
+      VULKAN_VERSION: 1.4.357.0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Install Vulkan SDK
+        shell: pwsh
+        run: |
+          $installer = "$env:RUNNER_TEMP\vulkan-sdk.exe"
+          Invoke-WebRequest "https://sdk.lunarg.com/sdk/download/$env:VULKAN_VERSION/windows/vulkansdk-windows-X64-$env:VULKAN_VERSION.exe" -OutFile $installer
+          $root = "C:\VulkanSDK\$env:VULKAN_VERSION"
+          & $installer --root $root --accept-licenses --default-answer --confirm-command install | Out-Null
+          if (-not (Test-Path "$root\Bin\glslangValidator.exe")) { throw "Vulkan SDK install failed" }
+          "VULKAN_SDK=$root" >> $env:GITHUB_ENV
+          "$root\Bin" >> $env:GITHUB_PATH
+      - name: Configure
+        run: cmake -S . -B build -DBUILD_TESTING=OFF
+      - name: Build
+        run: cmake --build build --config Release --target engine --parallel

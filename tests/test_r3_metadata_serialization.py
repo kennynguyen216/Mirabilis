@@ -27,6 +27,7 @@ import json
 import pathlib
 import re
 import shutil
+import os
 import subprocess
 import tempfile
 import unittest
@@ -53,6 +54,9 @@ validate_r3_capture = _load_validator()
 parse_fields = validate_r3_capture.parse_fields
 
 POWERSHELL = shutil.which("powershell") or shutil.which("pwsh")
+# Windows PowerShell started from PowerShell 7 inherits its PSModulePath and then cannot
+# load its own modules (Get-FileHash goes missing), so children get the variable removed.
+POWERSHELL_ENV = {k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"}
 
 REVISION = "742c0a688d0cfa44622fcbaa47685fd60d3c4eda"
 BRANCH = "recovery/r3-matched-references"
@@ -92,7 +96,7 @@ $null = Write-R3Metadata -Output '{pathlib.Path(output).as_posix()}' `
 """
     return subprocess.run(
         [POWERSHELL, "-NoProfile", "-NonInteractive", "-Command", script],
-        capture_output=True, text=True, cwd=str(ROOT))
+        capture_output=True, text=True, cwd=str(ROOT), env=POWERSHELL_ENV)
 
 
 @unittest.skipIf(POWERSHELL is None, "PowerShell not available")
@@ -205,7 +209,7 @@ Invoke-Expression $body
 """
         result = subprocess.run(
             [POWERSHELL, "-NoProfile", "-NonInteractive", "-Command", script],
-            capture_output=True, text=True, cwd=str(ROOT))
+            capture_output=True, text=True, cwd=str(ROOT), env=POWERSHELL_ENV)
         self.assertEqual(
             result.returncode, 0,
             "the recorded invocation does not bind:\n"
