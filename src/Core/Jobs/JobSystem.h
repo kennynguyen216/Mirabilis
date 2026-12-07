@@ -113,8 +113,12 @@ namespace FP
 		// Worker threads. Zero or less means one per core, minus the main thread.
 		int32 WorkerCount = 0;
 
-		// Jobs that are running or waiting each hold a fiber, so this caps work in flight.
+		// Jobs that are running or waiting each hold a fiber. This many are made up front.
 		int32 FiberCount = 128;
+
+		// When every fiber is parked the pool makes more, up to this many. Past it the engine
+		// aborts with a message rather than hang. Nested waits deeper than this need a bigger cap.
+		int32 MaxFiberCount = 1024;
 
 		// Usable stack per fiber, rounded up to whole pages.
 		usize FiberStackSize = 128 * 1024;

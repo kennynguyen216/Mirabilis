@@ -795,13 +795,11 @@ void VulkanEngine::draw_ssgi(VkCommandBuffer cmd)
         SSGIPushConstants pushConstants{};
         // IQ9 diagnostic: an SSGI seed offset gives an independent noise
         // realisation of the same frame; unset changes nothing.
-        const char* seedOffset = SDL_getenv("MIRABILIS_IQ9_SSGI_SEED");
         pushConstants.control = glm::uvec4(
             ssgiExtent.width,
             ssgiExtent.height,
             _ssgi.historyValid ? 1u : 0u,
-            static_cast<uint32_t>(_frameNumber) +
-                (seedOffset ? static_cast<uint32_t>(std::atoi(seedOffset)) * 7919u : 0u));
+            static_cast<uint32_t>(_frameNumber) + _ssgi.seedOffset * 7919u);
         pushConstants.settings = glm::vec4(
             _ssgi.rayLength,
             _ssgi.thickness,
@@ -823,7 +821,7 @@ void VulkanEngine::draw_ssgi(VkCommandBuffer cmd)
                 (_r4Contributions.rayCoverage ? 4u : 0u) |
                 (_ssgi.staticAccumulation ? 32u : 0u) |
                 // IQ10 control: the nearest-texel primary cache-sky read.
-                (SDL_getenv("MIRABILIS_IQ10_NEAREST_SKY") ? 64u : 0u) |
+                (_ssgi.nearestSkyControl ? 64u : 0u) |
                 (lumen && !_ssgi.screenTraceEnabled ? 128u : 0u) |
                 // Hit-lit sun at uncovered field hits follows the cache's
                 // own sun source (R4.61).

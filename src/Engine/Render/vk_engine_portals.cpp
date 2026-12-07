@@ -263,10 +263,14 @@ void VulkanEngine::draw_recursive_portal_mask(
         vkCmdDrawIndexed(cmd, object.indexCount, 1, object.firstIndex, 0, 0);
     };
 
-    // The recursive mask can only be written inside its primary portal.
+    // The recursive mask can only be written inside its parent aperture. Comparing with the
+    // parent's bits as the mask would also pass any stencil that merely contains them (blue = 1
+    // matches 3, 5, 7), so compare every bit below the recursion bit: they must equal the parent
+    // exactly. The reference is parent | bit, whose low bits are the parent.
+    (void)parentStencilReference;
     drawMask(
         metalRoughMaterial.portalRecursiveStencilPipeline,
-        parentStencilReference,
+        recursiveStencilBit - 1u,
         recursiveStencilBit);
     // Clear depth only where both the parent and recursive bits are set.
     drawMask(

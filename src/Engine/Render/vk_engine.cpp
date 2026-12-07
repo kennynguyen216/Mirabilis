@@ -449,6 +449,20 @@ void VulkanEngine::init()
         _surfaceCache.radiosityTexelBudget = 300000u;
     // R4.64 same-build control for the motion-scaled temporal clamp.
     _ssgi.fullClampControl = SDL_getenv("MIRABILIS_R4_FULL_CLAMP_CONTROL") != nullptr;
+    {
+        const char* nearestSky = SDL_getenv("MIRABILIS_IQ10_NEAREST_SKY");
+        if (parse_env_bool(nearestSky) == EnvBool::Invalid) {
+            fmt::print("MIRABILIS_IQ10_NEAREST_SKY='{}' is not a boolean\n", nearestSky);
+            abort();
+        }
+        _ssgi.nearestSkyControl = parse_env_bool(nearestSky) == EnvBool::On;
+        const EnvInt seed = parse_env_int(SDL_getenv("MIRABILIS_IQ9_SSGI_SEED"));
+        if (seed.status == EnvIntStatus::Invalid) {
+            fmt::print("MIRABILIS_IQ9_SSGI_SEED is not an integer\n");
+            abort();
+        }
+        _ssgi.seedOffset = static_cast<uint32_t>(seed.value);
+    }
     if (const char* sdfPath = SDL_getenv("MIRABILIS_VALIDATE_SDF")) {
         validate_sdf_bake(sdfPath);
     }
@@ -864,7 +878,8 @@ void VulkanEngine::cleanup()
         // The explicit File > Save Scene command is still useful for named
         // checkpoints, but closing the editor should not discard unsaved
         // level construction work.
-        if (_sceneDocument.dirty && !SDL_getenv("MIRABILIS_TEST_FRAMES")) {
+        // Only for automated runs: an interactive run asked before it got here (request_quit).
+        if (_sceneDocument.dirty && !SDL_getenv("MIRABILIS_TEST_FRAMES") && automated_run_environment()) {
             save_editor_scene();
         }
 
@@ -976,6 +991,12 @@ void VulkanEngine::draw(float deltaTime)
     // Before the surface cache: a relight traces this TLAS (IQ8).  A rebuild
     // waits for the GPU too, and the descriptors below bind it.
     update_sun_casters();
+    // The path tracer's scene rebuild destroys and recreates the triangle, material and emitter
+    // buffers that write_emitter_descriptors() and the radiosity pass bind into this frame's
+    // command buffer. Do it here, before any of that, so draw_path_trace()'s own call finds it current.
+    if (_rendererMode == RendererMode::SoftwarePathTrace && _traceSupported) {
+        update_trace_scene();
+    }
     // Before recording starts: a rebuild waits for the GPU and runs its own
     // submissions, which must not happen in the middle of this frame's.
     if ((_debugViews.view == RenderDebugView::SDFTrace && _sdf.source == 1) ||
@@ -1755,6 +1776,7 @@ void VulkanEngine::run(){
             }
             bQuit = process_event(e) || bQuit;
         }
+        if (_quitConfirmed) bQuit = true;
         if (_scriptHost) {
             const auto ref=testReload ? _scene.get(3) : EntityRef{};
             const auto epoch=_scene.epoch();
@@ -2335,6 +2357,8 @@ void VulkanEngine::create_swapchain(uint32_t width, uint32_t height)
         .value();
 
     _swapchainExtent = vkbSwapchain.extent;
+    // The builder may fall back to another format; the ImGui and blit paths must match what was made.
+    _swapchainImageFormat = vkbSwapchain.image_format;
     //store the swapchain and its related images
     _swapchain = vkbSwapchain.swapchain;
     _swapchainImages = vkbSwapchain.get_images().value();

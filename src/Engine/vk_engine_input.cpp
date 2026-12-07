@@ -1,6 +1,7 @@
 #include "vk_engine.h"
 
 #include <SDL.h>
+#include "env_flags.h"
 #include <fstream>
 #include <filesystem>
 
@@ -31,7 +32,7 @@ bool VulkanEngine::process_event(const SDL_Event& e)
 {
     // Close the window when the user presses Alt+F4 or clicks the X.
     if (e.type == SDL_QUIT) {
-        return true;
+        return request_quit();
     }
 
     if(e.type == SDL_WINDOWEVENT) {
@@ -52,14 +53,37 @@ bool VulkanEngine::process_event(const SDL_Event& e)
     ImGui_ImplSDL2_ProcessEvent(&e);
 
     if(e.type == SDL_KEYDOWN && e.key.keysym.sym == SDLK_ESCAPE) {
+        // Esc in Play goes back to the editor instead of closing the engine. Scripted test runs
+        // keep the old behaviour below: Esc is forwarded to scripts and quits.
+        // OS key repeat of a held Esc must not fall through to the editor-mode quit below.
+        if (!automated_run_environment() && e.key.repeat) return false;
+        if (!automated_run_environment() && !_editorMode) {
+            // Scripts still see Escape, as in automated runs, before we leave Play.
+            if (_scriptHost && _mouseCaptured && !ImGui::GetIO().WantCaptureKeyboard)
+                _scriptHost->input().event(mirabilis::scripting::Key::Escape,true,false);
+            set_editor_mode(true);
+            return false;
+        }
+        // A popup (such as the unsaved-changes prompt) takes Esc as "close me".
+        if (!automated_run_environment() &&
+            ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel)) {
+            return false;
+        }
+        if (!automated_run_environment()) {
+            return request_quit();
+        }
         if (!_editorMode && _scriptHost && _mouseCaptured && !ImGui::GetIO().WantCaptureKeyboard)
             _scriptHost->input().event(mirabilis::scripting::Key::Escape,true,e.key.repeat != 0);
         return true;
     }
 
+    // Hotkeys below must not fire while a text field has the keyboard.
+    const bool typingInTextField = ImGui::GetIO().WantTextInput;
+
     if (e.type == SDL_KEYDOWN &&
         e.key.keysym.sym == SDLK_TAB &&
-        e.key.repeat == 0) {
+        e.key.repeat == 0 &&
+        !typingInTextField) {
         set_editor_mode(!_editorMode);
     }
 
@@ -138,11 +162,12 @@ bool VulkanEngine::process_event(const SDL_Event& e)
     if (!_editorMode &&
         e.type == SDL_KEYDOWN &&
         e.key.keysym.sym == SDLK_r &&
-        e.key.repeat == 0) {
+        e.key.repeat == 0 &&
+        !typingInTextField) {
         retract_portals();
     }
 
-    if (!_editorMode && e.type == SDL_KEYDOWN && e.key.repeat == 0) {
+    if (!_editorMode && e.type == SDL_KEYDOWN && e.key.repeat == 0 && !typingInTextField) {
         if (e.key.keysym.sym == SDLK_F1) {
             respawn_player();
         } else if (e.key.keysym.sym == SDLK_F2) {

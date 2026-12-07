@@ -18,6 +18,7 @@ namespace FP
 		MemoryBlock Stack;       // reserved range including the guard page
 		usize StackSize = 0;     // usable bytes above the guard page
 		bool OwnsStack = false;
+		bool ConvertedThread = false; // ConvertThread made this thread a fiber, so RevertThread must undo it
 	};
 
 	namespace PlatformFibers

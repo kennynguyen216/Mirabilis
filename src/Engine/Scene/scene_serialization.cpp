@@ -336,7 +336,11 @@ bool parse_scene_json(std::string_view json,std::string_view sourceFilename,cons
                 if(portal.hostWallObject) { const auto host=firstIDs.find(*portal.hostWallObject); if(host==firstIDs.end())invalid("Missing authored portal host"); portal.hostWallObject=host->second; }
                 portal.position=vector<glm::vec3>(required(value,"position"));portal.normal=vector<glm::vec3>(required(value,"normal"));portal.up=vector<glm::vec3>(required(value,"up"));
                 portal.halfWidth=number(required(value,"halfWidth"));portal.halfHeight=number(required(value,"halfHeight"));
-                validate_portal(staging.scene,portal); if(version==1)orient_portal(portal,portal.normal); portals.push_back(portal);
+                validate_portal(staging.scene,portal);
+                // Version 1 files only stored the normal. Later versions store the authored roll, so keep their up but make the frame orthonormal.
+                if(version==1)orient_portal(portal,portal.normal);
+                else { portal.normal=glm::normalize(portal.normal); portal.up=glm::normalize(portal.up-portal.normal*glm::dot(portal.up,portal.normal)); }
+                portals.push_back(portal);
             }
             if(portals.size()%2||portals.size()/2>MaxSavedAuthoredPortalPairs)invalid("Authored portals must be complete pairs within the scene limit");
             for(size_t i=0;i<portals.size();i+=2)staging.authoredPortals.push_back({portals[i],portals[i+1]});

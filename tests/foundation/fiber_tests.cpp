@@ -6,6 +6,16 @@
 #include <cmath>
 #include <thread>
 
+#if FP_PLATFORM_WINDOWS
+	#ifndef WIN32_LEAN_AND_MEAN
+		#define WIN32_LEAN_AND_MEAN
+	#endif
+	#ifndef NOMINMAX
+		#define NOMINMAX
+	#endif
+	#include <windows.h>
+#endif
+
 using namespace FP;
 
 namespace
@@ -186,3 +196,21 @@ TEST_CASE("Fiber_PoolHandsOutAndTakesBack")
 	CHECK(GPoolRuns == 15);
 	PlatformFibers::RevertThread(GPoolMain);
 }
+
+#if FP_PLATFORM_WINDOWS
+TEST_CASE("Fiber_RevertLeavesAForeignConversionAlone")
+{
+	// A thread that was already a fiber before ConvertThread must still be one after RevertThread.
+	bool stillFiber = false;
+	std::thread thread([&stillFiber]() {
+		ConvertThreadToFiber(nullptr);
+		PlatformFiber borrowed;
+		PlatformFibers::ConvertThread(borrowed);
+		PlatformFibers::RevertThread(borrowed);
+		stillFiber = IsThreadAFiber() != FALSE;
+		ConvertFiberToThread();
+	});
+	thread.join();
+	CHECK(stillFiber);
+}
+#endif

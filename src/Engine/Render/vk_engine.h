@@ -475,7 +475,8 @@ struct GLTFMetallic_Roughness {
         VkDevice device,
         MaterialPass pass,
         const MaterialResources& resources,
-        DescriptorAllocatorGrowable& descriptorAllocator);
+        DescriptorAllocatorGrowable& descriptorAllocator,
+        VkDescriptorSet reuseSet = VK_NULL_HANDLE);
     // Writes every binding of an existing material set.  write_material() and
     // the editor's in-place material update both go through here.
     void write_material_set(
@@ -627,6 +628,12 @@ class VulkanEngine{
     struct SDL_Window* _window {nullptr};
     AllocatedImage _drawImage;
     DescriptorAllocatorGrowable globalDescriptorAllocator;
+    // Material sets for scene objects. Separate so a scene load can reset them all at once
+    // instead of leaking one set per material per load.
+    DescriptorAllocatorGrowable _sceneMaterialDescriptors;
+    // Sets of destroyed entities' materials, reused by the next new runtime so entities destroyed and
+    // recreated (Reset Play, deletes) do not grow the pools. Emptied whenever the pools are reset.
+    std::vector<VkDescriptorSet> _freeSceneMaterialSets;
 
     VkDescriptorSet _drawImageDescriptors;
     VkDescriptorSetLayout _drawImageDescriptorLayout;
@@ -1049,6 +1056,13 @@ class VulkanEngine{
         bool save_editor_scene_as(std::string_view sceneName);
         bool load_editor_scene();
         bool load_editor_scene_named(std::string_view sceneName);
+        // Quit, Reload and Open Scene throw away unsaved edits. These run the action at once
+        // when nothing would be lost (or in an automated run) and otherwise ask first.
+        // What the "Unsaved Changes" prompt will do once the user has chosen.
+        enum class DirtyPromptAction { None, Quit, Reload, OpenScene };
+        bool request_quit();
+        void request_scene_load(DirtyPromptAction action, std::string_view sceneName = {});
+        void draw_dirty_prompt();
         void restore_last_editor_scene_name();
         void assign_scene_asset(EntityRef object, SceneAssetKind assetKind);
         MaterialInstance* resolve_scene_material(EntityRef object);
@@ -1119,6 +1133,13 @@ class VulkanEngine{
             std::string activeFilename{"sandbox.json"};
         };
         SceneDocumentState _sceneDocument;
+        struct DirtyPromptState {
+            DirtyPromptAction action{DirtyPromptAction::None};
+            bool openNextFrame{false};
+            std::string sceneName; // for OpenScene
+        };
+        DirtyPromptState _dirtyPrompt;
+        bool _quitConfirmed{false};
         struct EditorInputState {
             std::array<char, 64> sceneName{};
             std::array<char, 260> gltfPath{};
@@ -1359,6 +1380,10 @@ class VulkanEngine{
             float historyWeight{};
             // R4.64 control: clamp temporal history at full strength.
             bool fullClampControl{false};
+            // IQ10 control: the nearest-texel primary cache-sky read. Read once at startup.
+            bool nearestSkyControl{false};
+            // IQ9 diagnostic: offsets the SSGI noise seed. Read once at startup.
+            uint32_t seedOffset{0};
             float depthRejection{0.003f};
             float normalRejection{0.85f};
             float velocityRejection{0.10f};

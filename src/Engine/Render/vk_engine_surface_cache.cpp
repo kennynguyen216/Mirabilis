@@ -909,6 +909,9 @@ void VulkanEngine::light_surface_cache()
     mix(&_sceneSdf.drawHash, sizeof(_sceneSdf.drawHash));
     mix(&_sceneSdf.fieldMin, sizeof(_sceneSdf.fieldMin));
     mix(&_sceneSdf.voxelSize, sizeof(_sceneSdf.voxelSize));
+    // Rebuilding the field with a mesh inside the old bounds changes its contents but none of the above.
+    mix(&stats.sdf_rebuild_count, sizeof(stats.sdf_rebuild_count));
+    mix(&_sceneSdf.fieldMax, sizeof(_sceneSdf.fieldMax));
     mix(&_surfaceCache.drawHash, sizeof(_surfaceCache.drawHash));
     // The sun last (IQ13): when nothing before it changed, the sky and emitter
     // pages still hold every texel's light, and only the sun ray is traced

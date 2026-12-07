@@ -15,7 +15,8 @@ namespace FP
 		void* UserData = nullptr;
 	};
 
-	// Fixed set of fibers made up front so starting work never allocates a stack.
+	// Fibers made up front so starting work usually never allocates a stack. When all are in use
+	// the pool makes more, one at a time, up to maxCount. Fibers are never destroyed before Shutdown.
 	// Every fiber runs the same entry function with its PooledFiber as the argument.
 	// Acquire and Release are thread safe.
 	class FiberPool
@@ -27,14 +28,17 @@ namespace FP
 		FiberPool(const FiberPool&) = delete;
 		FiberPool& operator=(const FiberPool&) = delete;
 
-		bool Initialize(int32 count, usize stackSize, PlatformFiber::EntryFn entry);
+		// maxCount below count means count.
+		bool Initialize(int32 count, usize stackSize, PlatformFiber::EntryFn entry, int32 maxCount = 0);
 		void Shutdown();
 
-		// Null when every fiber is in use.
-		PooledFiber* Acquire();
+		// Null when every fiber is in use and the pool is at maxCount, or when making a new fiber
+		// failed; createFailed (optional) is set true only for the latter.
+		PooledFiber* Acquire(bool* createFailed = nullptr);
 		void Release(PooledFiber* fiber);
 
-		int32 GetCapacity() const { return m_Fibers.Num(); }
+		int32 GetCapacity();
+		int32 GetMaxCount() const { return m_MaxCount; }
 		int32 GetFreeCount();
 		usize GetStackSize() const { return m_StackSize; }
 
@@ -43,5 +47,8 @@ namespace FP
 		Array<PooledFiber*> m_Free;
 		std::mutex m_Mutex;
 		usize m_StackSize = 0;
+		usize m_RequestedStackSize = 0;
+		int32 m_MaxCount = 0;
+		PlatformFiber::EntryFn m_Entry = nullptr;
 	};
 }

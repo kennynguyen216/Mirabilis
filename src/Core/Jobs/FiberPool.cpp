@@ -3,9 +3,12 @@
 
 namespace FP
 {
-	bool FiberPool::Initialize(int32 count, usize stackSize, PlatformFiber::EntryFn entry)
+	bool FiberPool::Initialize(int32 count, usize stackSize, PlatformFiber::EntryFn entry, int32 maxCount)
 	{
 		Shutdown();
+		m_Entry = entry;
+		m_RequestedStackSize = stackSize;
+		m_MaxCount = maxCount > count ? maxCount : count;
 		m_Fibers.Reserve(count);
 		m_Free.Reserve(count);
 		for (int32 i = 0; i < count; ++i)
@@ -38,10 +41,33 @@ namespace FP
 		m_Free.Clear();
 	}
 
-	PooledFiber* FiberPool::Acquire()
+	PooledFiber* FiberPool::Acquire(bool* createFailed)
+	{
+		if (createFailed)
+			*createFailed = false;
+		std::lock_guard lock(m_Mutex);
+		if (!m_Free.IsEmpty())
+			return m_Free.Pop();
+		if (m_Fibers.Num() >= m_MaxCount)
+			return nullptr;
+
+		PooledFiber* fiber = new PooledFiber();
+		fiber->Index = m_Fibers.Num();
+		if (!PlatformFibers::Create(fiber->Platform, m_RequestedStackSize, m_Entry, fiber))
+		{
+			delete fiber;
+			if (createFailed)
+				*createFailed = true;
+			return nullptr;
+		}
+		m_Fibers.Add(fiber);
+		return fiber;
+	}
+
+	int32 FiberPool::GetCapacity()
 	{
 		std::lock_guard lock(m_Mutex);
-		return m_Free.IsEmpty() ? nullptr : m_Free.Pop();
+		return m_Fibers.Num();
 	}
 
 	void FiberPool::Release(PooledFiber* fiber)

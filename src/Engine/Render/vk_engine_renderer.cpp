@@ -106,6 +106,7 @@ void VulkanEngine::init_descriptor_pools()
     }
 
     globalDescriptorAllocator.init(_device, 10, sizes);
+    _sceneMaterialDescriptors.init(_device, 64, sizes);
 
     for (FrameData& frame : _frames) {
         frame._frameDescriptors.init(_device, 1000, sizes);
@@ -266,6 +267,7 @@ void VulkanEngine::init_descriptor_cleanup()
     //make sure both the des alloc and new layout get cleaned up properly
     _mainDeletionQueue.push_function([&](){
         globalDescriptorAllocator.destroy_pools(_device);
+        _sceneMaterialDescriptors.destroy_pools(_device);
         for (FrameData& frame : _frames) {
             frame._frameDescriptors.destroy_pools(_device);
             destroy_buffer(frame.sceneBuffer);

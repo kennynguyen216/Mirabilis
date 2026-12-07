@@ -2,7 +2,10 @@
 #include "Core/Assert.h"
 #include "HAL/PlatformMisc.h"
 
+#include <algorithm>
+#include <atomic>
 #include <chrono>
+#include <condition_variable>
 #include <cstdio>
 #include <cstdlib>
 #include <ctime>
@@ -26,9 +29,12 @@ namespace FP::Log
 		struct LogState
 		{
 			std::mutex Mutex;
-			LogLevel MinimumLevel = LogLevel::Info;
+			std::atomic<LogLevel> MinimumLevel{ LogLevel::Info };
 			Sink Sinks[8];
 			std::FILE* File = nullptr;
+			// Dispatches currently calling sinks (guarded by Mutex); RemoveSink waits for zero.
+			int InFlight = 0;
+			std::condition_variable Idle;
 
 			~LogState()
 			{
@@ -42,6 +48,9 @@ namespace FP::Log
 			static LogState state;
 			return state;
 		}
+
+		// How many sink dispatches this thread is inside (a sink may log, which nests).
+		thread_local int t_DispatchDepth = 0;
 
 		const char* LevelName(LogLevel level)
 		{
@@ -83,7 +92,7 @@ namespace FP::Log
 	void WriteV(LogLevel level, const char* fmt, va_list args)
 	{
 		LogState& state = GetState();
-		if (level < state.MinimumLevel)
+		if (level < state.MinimumLevel.load(std::memory_order_relaxed))
 			return;
 
 		// Most lines fit the stack buffer. Longer ones are formatted again at full size.
@@ -114,20 +123,38 @@ namespace FP::Log
 
 		std::string line = std::string("[") + stamp + "] [" + LevelName(level) + "] " + message;
 
-		std::lock_guard lock(state.Mutex);
-		std::FILE* console = level >= LogLevel::Warning ? stderr : stdout;
-		std::fprintf(console, "%s\n", line.c_str());
-		PlatformMisc::DebugOutput(line.c_str());
-		if (state.File)
+		// Sinks run after the lock is released: one that logs or adds a sink would otherwise
+		// deadlock on this non-recursive mutex. Sinks removed meanwhile may still get this one line.
+		Sink sinks[8];
 		{
-			const auto thread = std::hash<std::thread::id>()(std::this_thread::get_id());
-			std::fprintf(state.File, "[%04d-%02d-%02d %s] [%zx] [%s] %s\n", local.tm_year + 1900, local.tm_mon + 1, local.tm_mday,
-				stamp, thread, LevelName(level), message);
+			std::lock_guard lock(state.Mutex);
+			std::FILE* console = level >= LogLevel::Warning ? stderr : stdout;
+			std::fprintf(console, "%s\n", line.c_str());
+			PlatformMisc::DebugOutput(line.c_str());
+			if (state.File)
+			{
+				const auto thread = std::hash<std::thread::id>()(std::this_thread::get_id());
+				std::fprintf(state.File, "[%04d-%02d-%02d %s] [%zx] [%s] %s\n", local.tm_year + 1900, local.tm_mon + 1, local.tm_mday,
+					stamp, thread, LevelName(level), message);
+				// A crash would lose whatever is still in the stdio buffer, and these are the lines
+				// that explain it. Info and verbose lines wait for the buffer to fill.
+				if (level >= LogLevel::Warning)
+					std::fflush(state.File);
+			}
+			std::copy(std::begin(state.Sinks), std::end(state.Sinks), sinks);
+			++state.InFlight;
 		}
-		for (const Sink& sink : state.Sinks)
+		++t_DispatchDepth;
+		for (const Sink& sink : sinks)
 		{
 			if (sink.Fn)
 				sink.Fn(level, line.c_str(), sink.UserData);
+		}
+		--t_DispatchDepth;
+		{
+			std::lock_guard lock(state.Mutex);
+			if (--state.InFlight == 0)
+				state.Idle.notify_all();
 		}
 	}
 
@@ -156,19 +183,22 @@ namespace FP::Log
 	void RemoveSink(SinkFn fn, void* userData)
 	{
 		LogState& state = GetState();
-		std::lock_guard lock(state.Mutex);
+		std::unique_lock lock(state.Mutex);
 		for (Sink& sink : state.Sinks)
 		{
 			if (sink.Fn == fn && sink.UserData == userData)
 				sink = {};
 		}
+		// A dispatch that copied the sink before it was cleared may still be calling it. Wait for
+		// all of them, except when we are inside a sink ourselves (waiting would deadlock on our own call).
+		// ponytail: waits for every dispatch, not just ones holding this sink; fine unless logging never pauses.
+		if (t_DispatchDepth == 0)
+			state.Idle.wait(lock, [&state]() { return state.InFlight == 0; });
 	}
 
 	void SetMinimumLevel(LogLevel level)
 	{
-		LogState& state = GetState();
-		std::lock_guard lock(state.Mutex);
-		state.MinimumLevel = level;
+		GetState().MinimumLevel.store(level, std::memory_order_relaxed);
 	}
 
 	bool OpenFile(const char* path)

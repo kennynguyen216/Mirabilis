@@ -24,6 +24,9 @@ Transform transform_from_matrix(const glm::mat4& matrix)
     transform.position = glm::vec3(matrix[3]);
 
     glm::mat3 rotation{matrix};
+    // A negative determinant means the matrix mirrors. Fold the mirror into the sign of scale.x
+    // (flipping the first axis, as exact_world_trs does for physics) so the rotation stays proper.
+    const bool mirrored = glm::determinant(rotation) < 0.0f;
     transform.scale = glm::vec3(
         glm::length(rotation[0]),
         glm::length(rotation[1]),
@@ -35,6 +38,10 @@ Transform transform_from_matrix(const glm::mat4& matrix)
     rotation[0] /= transform.scale.x;
     rotation[1] /= transform.scale.y;
     rotation[2] /= transform.scale.z;
+    if (mirrored) {
+        rotation[0] = -rotation[0];
+        transform.scale.x = -transform.scale.x;
+    }
 
     // For R = Ry(yaw) * Rx(pitch) * Rz(roll):
     // pitch = asin(-R[1][2]), yaw = atan2(R[0][2], R[2][2]),

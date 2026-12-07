@@ -279,7 +279,8 @@ MaterialInstance GLTFMetallic_Roughness::write_material(
     VkDevice device,
     MaterialPass pass,
     const MaterialResources& resources,
-    DescriptorAllocatorGrowable& descriptorAllocator)
+    DescriptorAllocatorGrowable& descriptorAllocator,
+    VkDescriptorSet reuseSet)
 {
     MaterialInstance material{};
     material.traceTexture=resources.colorImage.traceSource;
@@ -295,7 +296,8 @@ MaterialInstance GLTFMetallic_Roughness::write_material(
         material.pipeline = &opaquePipeline;
         break;
     }
-    material.materialSet = descriptorAllocator.allocate(device, materialLayout);
+    material.materialSet = reuseSet != VK_NULL_HANDLE
+        ? reuseSet : descriptorAllocator.allocate(device, materialLayout);
     write_material_set(device, resources, material.materialSet);
     return material;
 }

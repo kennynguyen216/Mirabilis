@@ -1,4 +1,5 @@
 #include <doctest/doctest.h>
+#include "Core/Containers/Array.h"
 #include "Core/Memory/ArenaAllocator.h"
 #include "Core/Memory/HeapAllocator.h"
 #include "Core/Memory/PageAllocator.h"
@@ -115,4 +116,24 @@ TEST_CASE("Memory_SizeClassRoutesBySize")
 	CHECK(big.Size % PlatformMemory::GetPageSize() == 0);
 	alloc.Free(small.Ptr, 20);
 	alloc.Free(big.Ptr, 5000);
+}
+
+TEST_CASE("Memory_ArrayShrinkToFitFreesToTheRightSizeClass")
+{
+	SizeClassAllocator alloc;
+	void* oldBlock = nullptr;
+	{
+		Array<int> items(alloc);
+		items.Reserve(100); // 400 bytes: the 512 byte class
+		for (int i = 0; i < 5; ++i)
+			items.Add(i);
+		oldBlock = items.Data();
+		items.ShrinkToFit();
+		CHECK(items.Capacity() == 5);
+		CHECK((items[0] == 0 && items[4] == 4));
+	}
+	// The old 512 byte block must be back in its own pool, not on the 32 byte list.
+	MemoryBlock small = alloc.Allocate(20);
+	CHECK(small.Ptr != oldBlock);
+	alloc.Free(small.Ptr, 20);
 }

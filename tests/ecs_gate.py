@@ -54,7 +54,7 @@ def manifest():
     paths = [p for p in paths if p.is_file()]
     state = {'revision':subprocess.check_output(['git','rev-parse','HEAD'],cwd=REPO,text=True).strip(), 'status':subprocess.check_output(['git','status','--short'],cwd=REPO,text=True), 'inputSha256':{str(p.relative_to(REPO)):digest(p) for p in paths}, 'protocol':{'window':'1600x900','warmup':120,'measured':600,'runs':3,'validation':'Release off; Debug on','timing':'steady_clock loop start-to-start wallDeltaTime including previous present/wait','frameCap':'disabled','presentRequest':'MAILBOX, FIFO fallback','collisionTolerance':{'absolute':1e-5,'relative':1e-6}}, 'environment':{'platform':platform.platform(),'python':platform.python_version(),'VulkanSDK':os.environ.get('VULKAN_SDK')}}
     if os.name == 'nt':
-        env = {k:v for k,v in os.environ.items() if k != 'PSModulePath'}
+        env = {k:v for k,v in os.environ.items() if k.upper() != 'PSMODULEPATH'}
         state['environment']['videoControllers'] = json.loads(subprocess.check_output(['powershell','-NoProfile','-Command','Get-CimInstance Win32_VideoController | Select-Object Name,DriverVersion | ConvertTo-Json -Compress'],env=env,text=True))
         state['environment']['powerScheme'] = subprocess.check_output(['powercfg','/getactivescheme'],text=True).strip()
     (OUT/'manifest.json').write_text(json.dumps(state,indent=2))

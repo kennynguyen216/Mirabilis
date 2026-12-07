@@ -674,6 +674,12 @@ void VulkanEngine::update_scene_sdf()
     pool.destroy_pools(_device);
     _sceneSdf.fieldValid = true;
     ++stats.sdf_rebuild_count;
+    // The lookup header carries the field bounds and the card grid is binned with a tolerance that
+    // depends on the voxel size, so rebuild it. The GPU is idle (waited above, immediate submits since)
+    // and every descriptor that names these buffers is rewritten each frame or call.
+    if (_surfaceCache.lookupValid) {
+        build_surface_cache_lookup();
+    }
 
     finishStatus(fmt::format(
         "Field {}x{}x{} at {:.1f} cm voxels.",

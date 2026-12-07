@@ -336,3 +336,20 @@ TEST_CASE("commands appended while applying a batch wait for the next batch") {
     CHECK(scene.apply_commands() == 1); CHECK(late == 1); CHECK(bMutations == 0);
     CHECK(scene.queued_command_count() == 0); CHECK(scene.drain_destruction() == 1);
 }
+
+TEST_CASE("decomposition keeps mirrored transforms mirrored") {
+    // Negative scale on each axis in turn: decompose, recompose and compare with the original matrix.
+    const glm::vec3 scales[] = {{-1.5f,2.0f,0.5f},{1.2f,-0.7f,0.9f},{0.8f,1.1f,-2.0f},{-1.0f,-1.0f,1.0f}};
+    for (const auto& scale : scales) {
+        Transform original{{1,-2,3},{0.3f,-0.5f,0.2f},scale};
+        const auto matrix = to_matrix(original);
+        const auto decomposed = transform_from_matrix(matrix);
+        check_matrix(to_matrix(decomposed),matrix);
+        CHECK(glm::determinant(glm::mat3(to_matrix(decomposed))) * glm::determinant(glm::mat3(matrix)) > 0);
+    }
+    mirabilis::Scene scene;
+    const auto object = scene.create_object("mirrored");
+    const auto mirror = to_matrix(Transform{{4,0,1},{0,0.4f,0},{-1,1,1}});
+    REQUIRE(scene.set_world_transform(object,mirror));
+    check_matrix(scene.world_matrix(object),mirror);
+}

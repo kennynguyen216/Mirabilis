@@ -151,11 +151,18 @@ MaterialInstance* VulkanEngine::resolve_scene_material(EntityRef object)
     resources.dataBufferOffset = 0;
 
     if (!runtime.initialized) {
+        VkDescriptorSet reuse = VK_NULL_HANDLE;
+        if (!_freeSceneMaterialSets.empty()) {
+            reuse = _freeSceneMaterialSets.back();
+            _freeSceneMaterialSets.pop_back();
+        }
         runtime.material = metalRoughMaterial.write_material(
             _device,
             MaterialPass::MainColor,
             resources,
-            globalDescriptorAllocator);
+            _sceneMaterialDescriptors,
+            // Every write_material_set rewrites all bindings, and the GPU was waited on above.
+            reuse);
     } else {
         // The same writes write_material() makes, so a binding added there
         // cannot be forgotten here.
@@ -189,6 +196,9 @@ void VulkanEngine::clear_scene_material_resources()
         }
     }
     _sceneMaterialRuntimes.clear();
+    // Every scene material set is dead with its runtime. Callers have waited for the GPU.
+    _sceneMaterialDescriptors.clear_pools(_device);
+    _freeSceneMaterialSets.clear();
 
     for (auto& [unused, texture] : _sceneTextureCache) {
         if (texture.image != VK_NULL_HANDLE) {
