@@ -2335,6 +2335,8 @@ void VulkanEngine::create_swapchain(uint32_t width, uint32_t height)
         .value();
 
     _swapchainExtent = vkbSwapchain.extent;
+    // The builder may fall back to another format; the ImGui and blit paths must match what was made.
+    _swapchainImageFormat = vkbSwapchain.image_format;
     //store the swapchain and its related images
     _swapchain = vkbSwapchain.swapchain;
     _swapchainImages = vkbSwapchain.get_images().value();
