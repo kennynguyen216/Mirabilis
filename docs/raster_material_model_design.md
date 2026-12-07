@@ -45,7 +45,7 @@ Everything in this section was verified in code on 2026-09-14.
 ### Vertex data
 
 - `Vertex` is 48 bytes: `position, uv_x, normal, uv_y, color`
-  (`src/vk_types.h:54`). There is no tangent.
+  (`src/Engine/Render/vk_types.h:54`). There is no tangent.
 - The struct is **redeclared independently in eight vertex shaders** that index
   the vertex buffer through `buffer_reference`: `mesh.vert`,
   `portal_view.vert`, `portal_mask.vert`, `depth_normal.vert`,
@@ -53,33 +53,33 @@ Everything in this section was verified in code on 2026-09-14.
   `colored_triangle_mesh.vert`. The last one is not referenced by any source
   file.
 - `loadGltf` reads `POSITION`, `NORMAL`, `TEXCOORD_0`, and `COLOR_0` only
-  (`src/vk_loader.cpp:254-314`). A second copy of that code lives in
-  `loadGltfMeshes` (`src/vk_loader.cpp:782`), which is declared but never
+  (`src/Engine/Render/vk_loader.cpp:254-314`). A second copy of that code lives in
+  `loadGltfMeshes` (`src/Engine/Render/vk_loader.cpp:782`), which is declared but never
   called.
 - Built-in meshes are written by hand in `init_default_meshes`
-  (`src/vk_engine_resources.cpp:342-497`): the floor quad, the unit cube used by
+  (`src/Engine/Render/vk_engine_resources.cpp:342-497`): the floor quad, the unit cube used by
   walls, the surf ramp, and the portal quad. The portal quad uses designated
   initializers.
 - The path tracer keeps a CPU copy of every uploaded mesh as
   `TraceMeshSource::vertices` (`std::vector<Vertex>`) and flattens it into
-  world-space triangles (`src/vk_engine_path_trace.cpp:409-440`).
+  world-space triangles (`src/Engine/Render/vk_engine_path_trace.cpp:409-440`).
 
 ### Material data
 
 - `MaterialConstants` is 256 bytes and is used as the dynamic-UBO stride:
-  `colorFactors`, `metal_rough_factors`, `extra[14]` (`src/vk_engine.h:293`).
+  `colorFactors`, `metal_rough_factors`, `extra[14]` (`src/Engine/Render/vk_engine.h:293`).
 - The shader names only four of those vectors (`shaders/input_structures.glsl:44-54`):
   `colorFactors`, `metal_rough_factors` (x metallic, y roughness,
   **z = debug checkerboard flag**), `uvTransform` (`extra[0]`), and
   `alphaMask` (`extra[1]`, x = cutoff). `extra[2..13]` are free.
-- Material set 1 has three bindings (`src/vk_engine_materials.cpp:45-51`):
+- Material set 1 has three bindings (`src/Engine/Render/vk_engine_materials.cpp:45-51`):
   0 constants, 1 `colorTex`, 2 `metalRoughTex`. Binding 2 is populated for
   24 of 28 Sponza materials but **never sampled** by any raster shader.
 - Materials are written in three places: `GLTFMetallic_Roughness::write_material`,
-  the glTF loader's `createMaterial` (`src/vk_loader.cpp:660-723`), and the
+  the glTF loader's `createMaterial` (`src/Engine/Render/vk_loader.cpp:660-723`), and the
   editor material path, which rewrites the descriptor set by hand when a
-  material changes (`src/vk_engine_scene_materials.cpp:131-153`).
-- Editor materials (`SceneMaterial`, `src/scene.h:87`) carry base-colour texture,
+  material changes (`src/Engine/Render/vk_engine_scene_materials.cpp:131-153`).
+- Editor materials (`SceneMaterial`, `src/Engine/Scene/scene.h:87`) carry base-colour texture,
   tint, UV scale, metallic, roughness, emission colour and strength,
   transmission, and IOR. They have no normal or metallic/roughness texture.
 
@@ -92,10 +92,10 @@ Everything in this section was verified in code on 2026-09-14.
 - `shaders/portal_view_shading.glsl` duplicates that body, writes a single
   colour attachment, and replaces part of the ambient term with
   `environment_irradiance(N)` while the main camera runs SSGI.
-- There is no view vector. `GPUSceneData` (`src/vk_types.h:114`,
+- There is no view vector. `GPUSceneData` (`src/Engine/Render/vk_types.h:114`,
   `shaders/scene_data.glsl`) contains view and projection matrices but no
   camera position.
-- The raster path has no emission (`src/vk_engine_resources.cpp:586` notes this).
+- The raster path has no emission (`src/Engine/Render/vk_engine_resources.cpp:586` notes this).
 - Forward outputs: `outFragColor`, `outAlbedo`, `outVelocity`, and
   `outDirectLighting = baseColor * direct`. SSGI treats the direct-lighting
   buffer as the radiance its rays find and multiplies its filtered result by
@@ -128,7 +128,7 @@ of 0.944, so no multiple-scattering compensation is applied.
 
 ### Light units
 
-The raster sun colour is `vec4(1)` (`src/vk_engine_renderer.cpp:497`) and the
+The raster sun colour is `vec4(1)` (`src/Engine/Render/vk_engine_renderer.cpp:497`) and the
 diffuse term is `albedo · N·L · sunlightColor`, with no 1/π. That equals
 `π · (albedo/π) · E · N·L`: the raster sun colour behaves as irradiance and the
 raster output is **π times a BRDF**. The new specular lobe must follow the same
@@ -160,7 +160,7 @@ Release build, RTX 3060 Laptop GPU, 1280x720 window at 0.75 render scale,
 ### Latent bug found while measuring
 
 The built-in floor writes its checkerboard flag into `metal_rough_factors.z`
-(`src/vk_engine_resources.cpp:516`) and then copies the whole vector into
+(`src/Engine/Render/vk_engine_resources.cpp:516`) and then copies the whole vector into
 `traceParameters` (`:532`). The path tracer reads `parameters.z` as
 transmission and `parameters.w` as IOR (`shaders/path_trace_transport.glsl:88-90`).
 Any object that uses the built-in floor material, rather than an editor
@@ -227,7 +227,7 @@ Move the GLSL declaration into one include, `shaders/vertex.glsl`, and include
 it from all seven live vertex shaders in one commit, **before** the struct
 grows. The commit that grows it then edits only `vertex.glsl` on the shader
 side. Delete `colored_triangle_mesh.vert` and `loadGltfMeshes` (with its
-`friend` declaration in `src/vk_engine.h`) in separate commits beforehand. A
+`friend` declaration in `src/Engine/Render/vk_engine.h`) in separate commits beforehand. A
 shader that still declares the 48-byte struct would read every vertex after
 the first at the wrong offset, and the validation layers cannot detect that.
 
@@ -300,8 +300,8 @@ Keep the 256-byte stride, and name the fields in C++ and GLSL together:
 
 Moving the checkerboard flag is one commit. It touches `mesh_shading.glsl`,
 `portal_view_shading.glsl`, the floor constants in
-`src/vk_engine_resources.cpp:516`, and the editor constants in
-`src/vk_engine_scene_materials.cpp:110-112`. The glTF loader already writes 0
+`src/Engine/Render/vk_engine_resources.cpp:516`, and the editor constants in
+`src/Engine/Render/vk_engine_scene_materials.cpp:110-112`. The glTF loader already writes 0
 there.
 
 `traceParameters` stays a separate CPU value (`metallic, roughness,
@@ -314,7 +314,7 @@ Add binding 3, `normalTex`, a combined image sampler.
 - **Default:** a new engine-owned 1x1 `_flatNormalImage`,
   `R8G8B8A8_UNORM (128, 128, 255, 255)`. `LoadedGLTF::clearAll` skips the
   engine's default images through an explicit list
-  (`src/vk_loader.cpp:375-378`); add the new image to that list, or unloading a
+  (`src/Engine/Render/vk_loader.cpp:375-378`); add the new image to that list, or unloading a
   glTF will destroy it.
 - **`MaterialResources`** gains `normalImage` and `normalSampler`.
 - **Loader:** resolve `source->normalTexture` as linear (`srgb = false`) through
@@ -325,7 +325,7 @@ Add binding 3, `normalTex`, a combined image sampler.
   `resolve_scene_material` with a shared helper, so the new binding cannot be
   forgotten in one of the two places that write this set.
 - **Pools:** the glTF pool reserves 3 image samplers per material set
-  (`src/vk_loader.cpp:576`), which exactly fits bindings 1-3. The global
+  (`src/Engine/Render/vk_loader.cpp:576`), which exactly fits bindings 1-3. The global
   allocator reserves 4. No change is required, but the ratio comment should say
   why the number is 3.
 
@@ -482,7 +482,7 @@ must raster and path-traced direct lighting agree.
 
 **New `RenderDebugView` entries.** They are written by the forward pass and
 passed through by the debug-view pass. `RenderDebugViewNames` and its fixed
-array size in `src/vk_engine_render_helpers.h` must be updated together.
+array size in `src/Engine/Render/vk_engine_render_helpers.h` must be updated together.
 
 - Shading normal (world, remapped to [0, 1])
 - Geometric normal
@@ -794,19 +794,19 @@ both editor and glTF; the glTF fix changed only the Sponza captures
 
 | File | Change |
 |---|---|
-| `src/vk_types.h` | `Vertex::tangent`, `GPUSceneData::cameraPosition` and `materialSettings` |
-| `src/vk_engine.h` | named `MaterialConstants`, `MaterialResources` normal fields, `_flatNormalImage`; remove `loadGltfMeshes` friend |
-| `src/vk_engine.cpp`, `src/vk_engine_path_trace.cpp` | M0 test-only raster capture and SSGI disable |
-| `src/vk_loader.cpp` | read `TANGENT`, generate tangents, bind normal texture; delete `loadGltfMeshes` |
-| `src/vk_loader.h` | remove `loadGltfMeshes` |
-| `src/vk_engine_resources.cpp` | built-in tangents, flat normal image, explicit trace parameters |
-| `src/vk_engine_materials.cpp` | binding 3 in `materialLayout` and `write_material` |
-| `src/vk_engine_scene_materials.cpp` | flag migration, shared descriptor write |
-| `src/vk_engine_renderer.cpp` | camera position and material settings in `build_scene_data` |
-| `src/vk_engine_portals.cpp` | virtual camera position in `build_portal_scene_data` |
-| `src/vk_engine_render_helpers.h` | new debug view names |
-| `src/vk_engine_editor.cpp` | toggles and debug view list |
-| new `src/tangents.h/.cpp` | `generate_tangents` |
+| `src/Engine/Render/vk_types.h` | `Vertex::tangent`, `GPUSceneData::cameraPosition` and `materialSettings` |
+| `src/Engine/Render/vk_engine.h` | named `MaterialConstants`, `MaterialResources` normal fields, `_flatNormalImage`; remove `loadGltfMeshes` friend |
+| `src/Engine/Render/vk_engine.cpp`, `src/Engine/Render/vk_engine_path_trace.cpp` | M0 test-only raster capture and SSGI disable |
+| `src/Engine/Render/vk_loader.cpp` | read `TANGENT`, generate tangents, bind normal texture; delete `loadGltfMeshes` |
+| `src/Engine/Render/vk_loader.h` | remove `loadGltfMeshes` |
+| `src/Engine/Render/vk_engine_resources.cpp` | built-in tangents, flat normal image, explicit trace parameters |
+| `src/Engine/Render/vk_engine_materials.cpp` | binding 3 in `materialLayout` and `write_material` |
+| `src/Engine/Render/vk_engine_scene_materials.cpp` | flag migration, shared descriptor write |
+| `src/Engine/Render/vk_engine_renderer.cpp` | camera position and material settings in `build_scene_data` |
+| `src/Engine/Render/vk_engine_portals.cpp` | virtual camera position in `build_portal_scene_data` |
+| `src/Engine/Render/vk_engine_render_helpers.h` | new debug view names |
+| `src/Editor/vk_engine_editor.cpp` | toggles and debug view list |
+| new `src/Engine/Render/tangents.h/.cpp` | `generate_tangents` |
 | new `shaders/vertex.glsl` | shared `Vertex` and buffer reference |
 | new `shaders/material_brdf.glsl` | shared BRDF, ambient split, specular anti-aliasing |
 | `shaders/scene_data.glsl` | new fields |

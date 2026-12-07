@@ -6,7 +6,7 @@ baseSeed existed only as a Render Settings field, which an unattended run has
 no way to reach, so every automated capture so far was rendered at 1337
 whether or not its record said so.
 
-The value parser itself is checked by static_assert in src/env_flags.h, so a
+The value parser itself is checked by static_assert in src/Engine/Render/env_flags.h, so a
 Debug or Release build is that test run.  What can still go wrong is the
 wiring, and that is what these checks read:
 
@@ -23,9 +23,9 @@ import re
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-ENGINE = ROOT / "src" / "vk_engine.cpp"
-FLAGS = ROOT / "src" / "env_flags.h"
-TRACE = ROOT / "src" / "vk_engine_path_trace.cpp"
+ENGINE = ROOT / "src" / "Engine" / "Render" / "vk_engine.cpp"
+FLAGS = ROOT / "src" / "Engine" / "Render" / "env_flags.h"
+TRACE = ROOT / "src" / "Engine" / "Render" / "vk_engine_path_trace.cpp"
 
 
 def bounded_run_branch():
@@ -105,7 +105,7 @@ class TestSeedControl(unittest.TestCase):
         self.assertIn('"\\nSeed: "<<_traceSettings.baseSeed', text)
 
     def test_interactive_default_is_unchanged(self):
-        header = (ROOT / "src" / "vk_engine.h").read_text(encoding="utf-8")
+        header = (ROOT / "src" / "Engine" / "Render" / "vk_engine.h").read_text(encoding="utf-8")
         self.assertIn("int baseSeed{1337};", header)
 
 

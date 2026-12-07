@@ -13,8 +13,8 @@ import re
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-HEADER = ROOT / "src" / "vk_engine.h"
-HELPERS = ROOT / "src" / "vk_engine_render_helpers.h"
+HEADER = ROOT / "src" / "Engine" / "Render" / "vk_engine.h"
+HELPERS = ROOT / "src" / "Engine" / "Render" / "vk_engine_render_helpers.h"
 SHADER = ROOT / "shaders" / "material_brdf.glsl"
 
 

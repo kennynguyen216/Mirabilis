@@ -267,7 +267,7 @@ Invoke-Expression $body
     def test_dirty_worktree_is_recorded_on_its_own_lines(self):
         with tempfile.TemporaryDirectory() as dirty_dir:
             directory = pathlib.Path(dirty_dir)
-            result = run_writer(directory, dirty=(" M src/vk_engine.cpp",
+            result = run_writer(directory, dirty=(" M src/Engine/Render/vk_engine.cpp",
                                                   "?? scripts/new_thing.ps1"))
             self.assertEqual(result.returncode, 0,
                              f"{result.stdout}\n{result.stderr}")
@@ -277,7 +277,7 @@ Invoke-Expression $body
                 fields.get("Acceptable as an R3 reference", "").startswith("NO"))
             lines = (directory / "source.txt").read_text(
                 encoding="utf-8").splitlines()
-            self.assertIn(" M src/vk_engine.cpp", lines)
+            self.assertIn(" M src/Engine/Render/vk_engine.cpp", lines)
             self.assertIn("?? scripts/new_thing.ps1", lines)
 
 

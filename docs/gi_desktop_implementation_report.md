@@ -5,12 +5,12 @@ Desktop implementation completed; checkpoint evidence retained below. Controllin
 ## Initial repository state
 
 - Worktree: `C:\Users\kenne\Documents\GitHub\Mirabilis`, branch `main`, HEAD `5a54b17c331ac3f9e7a1a41156f87e45f3f0615c`.
-- Pre-existing tracked edits: `assets/scenes/.last_scene`, `assets/scenes/screen_space_buffer_lab.json`, `assets/scenes/shadow_showcase.json`, `shaders/input_structures.glsl`, `shaders/ssao.comp`, `src/camera.cpp`, `src/vk_engine.h`; `docs/` was untracked.
+- Pre-existing tracked edits: `assets/scenes/.last_scene`, `assets/scenes/screen_space_buffer_lab.json`, `assets/scenes/shadow_showcase.json`, `shaders/input_structures.glsl`, `shaders/ssao.comp`, `src/Engine/Render/camera.cpp`, `src/Engine/Render/vk_engine.h`; `docs/` was untracked.
 - Original tracked patch saved locally to `tmp/gi-checkpoints/preexisting.patch`; initial status to `tmp/gi-checkpoints/initial-status.txt`. User changes remain in place. The specified stray backtick in camera.cpp is intentionally removed.
 
 ## Milestone 0
 
-Completed desktop build/raster baseline. Files: `src/camera.cpp` removes the stray backtick; `src/vk_engine.cpp` adds an opt-in bounded run using `MIRABILIS_TEST_FRAMES`, freezes the editor camera, disables test layout persistence, and exits through normal cleanup. This minimal test scaffolding is the only scope expansion.
+Completed desktop build/raster baseline. Files: `src/Engine/Render/camera.cpp` removes the stray backtick; `src/Engine/Render/vk_engine.cpp` adds an opt-in bounded run using `MIRABILIS_TEST_FRAMES`, freezes the editor camera, disables test layout persistence, and exits through normal cleanup. This minimal test scaffolding is the only scope expansion.
 
 Commands (repository root unless stated):
 
@@ -22,7 +22,7 @@ Conceptual check: a successful compile does not establish synchronization correc
 
 ## Milestone 1
 
-Desktop camera/compute plumbing completed with numerical GPU checks; subjective orientation inspection remains pending. New files: `shaders/path_trace.comp`, `src/vk_engine_path_trace.cpp`. Shared files: `src/CMakeLists.txt` registers the module; `src/vk_engine.h` owns isolated trace state; `src/vk_engine_editor.cpp` adds the selector; `src/vk_engine.cpp` adds initialization/destruction, explicit draw branch and bounded mode/resize exercise; `src/main.cpp` flushes diagnostic output and suppresses unattended abort dialogs.
+Desktop camera/compute plumbing completed with numerical GPU checks; subjective orientation inspection remains pending. New files: `shaders/path_trace.comp`, `src/Engine/Render/vk_engine_path_trace.cpp`. Shared files: `src/CMakeLists.txt` registers the module; `src/Engine/Render/vk_engine.h` owns isolated trace state; `src/Editor/vk_engine_editor.cpp` adds the selector; `src/Engine/Render/vk_engine.cpp` adds initialization/destruction, explicit draw branch and bounded mode/resize exercise; `src/Editor/main.cpp` flushes diagnostic output and suppresses unattended abort dialogs.
 
 - `cmake -S . -B build`, `cmake --build build --config Debug --parallel 6`: passed (`m1-configure.log`, `m1-build.log`). MSVC getenv deprecation warnings only.
 - From `bin/Debug`: `$env:MIRABILIS_TEST_FRAMES='16'; $env:MIRABILIS_TEST_TRACE='1'; $env:VK_LAYER_VALIDATE_SYNC='1'; .\engine.exe`: passed, exit 0 (`m1-trace.log`). RX 5700, driver integer 8388961, Vulkan 1.4.315; RGBA32F storage and compute queue supported. Nine center/edge/corner rays on a 17x13 dispatch agree with CPU to 1.2287812e-7 (threshold 2e-6).
@@ -33,7 +33,7 @@ Conceptual check: primary rays use the camera basis, negative-Z forward, 70-degr
 
 ## Milestone 2
 
-Desktop extraction and GPU record check completed. New `src/path_trace_scene.h` declares checked 128-byte triangle / 48-byte material ABIs. `src/vk_types.h` retains shared CPU mesh arrays and independent trace material values; `src/vk_engine_resources.cpp` retains upload inputs and primitive material values; `src/vk_loader.cpp` carries glTF constant factors; `src/vk_engine_scene_materials.cpp` updates edited trace factors. Trace module/header/shader add world-space baking, independent revision/hash, storage buffers and record diagnostics. Degenerate triangles, singular transforms and invalid indices are skipped. Raster descriptors and shader inputs are unchanged.
+Desktop extraction and GPU record check completed. New `src/Engine/Render/path_trace_scene.h` declares checked 128-byte triangle / 48-byte material ABIs. `src/Engine/Render/vk_types.h` retains shared CPU mesh arrays and independent trace material values; `src/Engine/Render/vk_engine_resources.cpp` retains upload inputs and primitive material values; `src/Engine/Render/vk_loader.cpp` carries glTF constant factors; `src/Engine/Render/vk_engine_scene_materials.cpp` updates edited trace factors. Trace module/header/shader add world-space baking, independent revision/hash, storage buffers and record diagnostics. Degenerate triangles, singular transforms and invalid indices are skipped. Raster descriptors and shader inputs are unchanged.
 
 - `cmake --build build --config Debug --parallel 6`: passed (`m2-build.log`). A local edit helper initially failed because Python is not installed; equivalent PowerShell edits succeeded.
 - From `bin/Debug`, same 20-frame trace/cycle/sync-validation command as M1: exit 0, no validation messages (`m2-cycle.log`). Current shadow_showcase extraction: 266 triangles, 23 materials. GPU position/material readback of 221 records: exact agreement (error 0). Camera check remains passing.
@@ -42,7 +42,7 @@ Conceptual check: a world-space triangle bake applies object transforms to posit
 
 ## Milestone 3
 
-Desktop BVH/primary-hit checkpoint completed numerically. New `src/path_trace_scene.cpp` and `shaders/path_trace_intersect.glsl` implement median splits, four-triangle leaves, checked child/leaf ranges, 64-entry iterative stacks, parallel-slab handling, Moller-Trumbore intersections, oriented geometric/shading normals and traversal counters. Existing trace header/module/shader and source CMake register buffers and debug views. No raster shader or prepass behavior changed.
+Desktop BVH/primary-hit checkpoint completed numerically. New `src/Engine/Render/path_trace_scene.cpp` and `shaders/path_trace_intersect.glsl` implement median splits, four-triangle leaves, checked child/leaf ranges, 64-entry iterative stacks, parallel-slab handling, Moller-Trumbore intersections, oriented geometric/shading normals and traversal counters. Existing trace header/module/shader and source CMake register buffers and debug views. No raster shader or prepass behavior changed.
 
 - `cmake -S . -B build`, `cmake --build build --config Debug --parallel 6`: passed (`m3-configure.log`, `m3-build.log`).
 - Same 20-frame trace/cycle/synchronization-validation command: exit 0, no Vulkan messages (`m3-cycle.log`). CPU BVH vs brute force: 4,096 deterministic rays including six axis-parallel directions, exact distance agreement. GPU vs CPU brute force on 221 rays: relative distance error <=1.8311805e-7; no hit/miss disagreement or traversal fault.
@@ -52,7 +52,7 @@ Conceptual check: BVH construction reorders triangle records but retains integer
 
 ## Milestone 4
 
-Desktop diffuse transport completed. Added `shaders/path_trace_transport.glsl` (PCG, cosine-weighted sampling, geometric offsets, bounded four-event maximum with two-event default). Trace shader/module/header add jitter, depth/seed controls and transport; trace module writes linear PFM and display BMP captures through mapped GPU readback. `src/vk_engine.cpp` adds opt-in end-of-test capture. `src/vk_engine_resources.cpp` accepts `MIRABILIS_TEST_SCENE` without changing the remembered user scene. New `assets/scenes/gi_open_box.json` supplies the red/green open environment box.
+Desktop diffuse transport completed. Added `shaders/path_trace_transport.glsl` (PCG, cosine-weighted sampling, geometric offsets, bounded four-event maximum with two-event default). Trace shader/module/header add jitter, depth/seed controls and transport; trace module writes linear PFM and display BMP captures through mapped GPU readback. `src/Engine/Render/vk_engine.cpp` adds opt-in end-of-test capture. `src/Engine/Render/vk_engine_resources.cpp` accepts `MIRABILIS_TEST_SCENE` without changing the remembered user scene. New `assets/scenes/gi_open_box.json` supplies the red/green open environment box.
 
 - A build was temporarily rejected by automatic approval review due to a usage limit; after the user requested continuation, the normal approved build path worked. No bypass was used.
 - `cmake -S . -B build`, `cmake --build build --config Debug --parallel 6`: passed (`m4-configure.log`, `m4-build.log`).
@@ -63,7 +63,7 @@ Conceptual check: max depth counts scattering events, so the loop still evaluate
 
 ## Milestone 5
 
-Desktop progressive accumulation completed. Trace shader/module/header add RGBA32F equal-weight averaging, deterministic pixel/sample/base-seed streams, monotonic sample count, input fingerprint invalidation, exposure-independent history, exact sRGB display encoding after exposure/Reinhard mapping, sample/debug controls, GPU timestamps, linear PFM/BMP capture and capture metadata. `src/vk_engine.cpp` adds an opt-in invalidation exercise. `src/vk_engine_scene_io.cpp` suppresses remembered-scene writes during tests; test cleanup suppresses scene autosave. The loader originally updated `.last_scene` during test-scene loads; this was discovered and restored to the exact original `shadow_showcase.json` value from the saved pre-existing patch, then guarded for future tests.
+Desktop progressive accumulation completed. Trace shader/module/header add RGBA32F equal-weight averaging, deterministic pixel/sample/base-seed streams, monotonic sample count, input fingerprint invalidation, exposure-independent history, exact sRGB display encoding after exposure/Reinhard mapping, sample/debug controls, GPU timestamps, linear PFM/BMP capture and capture metadata. `src/Engine/Render/vk_engine.cpp` adds an opt-in invalidation exercise. `src/Engine/Scene/vk_engine_scene_io.cpp` suppresses remembered-scene writes during tests; test cleanup suppresses scene autosave. The loader originally updated `.last_scene` during test-scene loads; this was discovered and restored to the exact original `shadow_showcase.json` value from the saved pre-existing patch, then guarded for future tests.
 
 - `cmake --build build --config Debug --parallel 6`: passed (`m5-build.log`; final test-persistence guard is rebuilt next).
 - Same trace command with `MIRABILIS_TEST_FRAMES=128`, `MIRABILIS_TEST_SCENE=gi_open_box.json`, `MIRABILIS_CAPTURE=../../tmp/gi-checkpoints/m5-open128`: passed (`m5-open128.log`). Known constant GPU samples 1,3,8 times RGB(1,2,4) average to (4,8,16) exactly on all 221 diagnostic pixels. First-sample overwrite ignores old diagnostic history.
@@ -77,7 +77,7 @@ Conceptual check: the n-th update is `old + (sample-old)/(n+1)`; samples retain 
 
 Desktop direct-light checkpoint completed. Trace transport adds explicitly sampled directional sun and emissive triangles (a rectangle is two triangles), visibility rays, separate bounce-classified direct/indirect contributions and independent running averages. Emitters are two-sided. To avoid double counting before MIS, diffuse BSDF hits of emitters after the camera vertex are suppressed because those paths are covered by next-event area sampling. Additional trace buffers/images are synchronized and destroyed with the isolated trace resources.
 
-Scene data changes: `src/scene.h` adds emission color/strength; `src/vk_engine_scene_io.cpp` round-trips those optional fields and an independent `referenceLighting` block (sun radiance, gradient intensity, black environment). These values do not change raster shading. `src/vk_engine_scene_materials.cpp` and `src/vk_loader.cpp` retain authored/glTF emission; `src/vk_engine_editor.cpp` exposes emission only in trace mode. `src/path_trace_scene.h`, engine header/module and trace shaders carry the lighting ABI, emitter indices and component resources. `src/vk_engine.cpp` accepts a deterministic test camera. New `assets/scenes/gi_cornell_box.json` and `gi_cornell_box_dark.json` are sealed validation scenes; open-box reference lighting explicitly disables the sun.
+Scene data changes: `src/Engine/Scene/scene.h` adds emission color/strength; `src/Engine/Scene/vk_engine_scene_io.cpp` round-trips those optional fields and an independent `referenceLighting` block (sun radiance, gradient intensity, black environment). These values do not change raster shading. `src/Engine/Render/vk_engine_scene_materials.cpp` and `src/Engine/Render/vk_loader.cpp` retain authored/glTF emission; `src/Editor/vk_engine_editor.cpp` exposes emission only in trace mode. `src/Engine/Render/path_trace_scene.h`, engine header/module and trace shaders carry the lighting ABI, emitter indices and component resources. `src/Engine/Render/vk_engine.cpp` accepts a deterministic test camera. New `assets/scenes/gi_cornell_box.json` and `gi_cornell_box_dark.json` are sealed validation scenes; open-box reference lighting explicitly disables the sun.
 
 - `cmake --build build --config Debug --parallel 6`: passed (`m6-build.log`).
 - From `bin/Debug`: trace flags, `MIRABILIS_TEST_FRAMES=16`, `MIRABILIS_TEST_SCENE=gi_cornell_box_dark.json`, `MIRABILIS_TEST_CAMERA='0 2 3.5 0 0'`, `MIRABILIS_CAPTURE=../../tmp/gi-checkpoints/m6-dark`, `MIRABILIS_EXPECT_BLACK=1`, `VK_LAYER_VALIDATE_SYNC=1`: exit 0, no validation messages. Every combined/direct/indirect pixel is exactly black; no nonfinite values. Max observed dispatch 17.44788 ms.
@@ -90,7 +90,7 @@ Conceptual check: an ideal directional sun must be sampled explicitly; random he
 
 Desktop material features implemented and tested: linear base-color texture filtering, interpolated UVs/vertex colors, GGX metallic-roughness reflection, perfect dielectric transmission with authored IOR, exact dielectric Fresnel/total internal reflection, and unbiased Russian roulette on longer non-delta paths. A Lambertian-only model remains selectable. GGX roughness has a 0.045 minimum; this implementation uses single-scattering isotropic GGX, not a multi-scattering or full glTF extension renderer.
 
-Files: new `shaders/path_trace_material.glsl`, `assets/scenes/gi_material_lab.json`, `assets/textures/gi_color_test.ppm`; trace scene ABI/module/shaders and `src/vk_types.h` retain texture/vertex data; `src/vk_engine_resources.cpp` retains source RGBA8 pixels; `src/vk_engine_materials.cpp` attaches trace texture ownership; loader/material/editor/scene I/O files carry transmission and IOR. Texture decoding is explicit in the tracer, including legacy glTF UNORM uploads; raster image formats and shaders remain unchanged. A draw-input fingerprint avoids repeated static mesh baking/texture packing.
+Files: new `shaders/path_trace_material.glsl`, `assets/scenes/gi_material_lab.json`, `assets/textures/gi_color_test.ppm`; trace scene ABI/module/shaders and `src/Engine/Render/vk_types.h` retain texture/vertex data; `src/Engine/Render/vk_engine_resources.cpp` retains source RGBA8 pixels; `src/Engine/Render/vk_engine_materials.cpp` attaches trace texture ownership; loader/material/editor/scene I/O files carry transmission and IOR. Texture decoding is explicit in the tracer, including legacy glTF UNORM uploads; raster image formats and shaders remain unchanged. A draw-input fingerprint avoids repeated static mesh baking/texture packing.
 
 - `cmake -S . -B build`, `cmake --build build --config Debug --parallel 6`: passed (`m7-configure.log`, `m7-build.log`).
 - Trace `gi_material_lab.json`, camera `0 2.5 7 -0.08 0`, depth 4, 128 frames, capture `m7-material`, synchronization validation enabled: exit 0, no validation messages. All earlier diagnostics pass. Fresnel/TIR/sRGB scalar error 1.5359765e-8; Snell refraction and paired eta-squared factors exact; uploaded sRGB texel decode error <=4.1295309e-7. GGX normal-incidence white furnace samples remain in [0,1], mean 0.94439775. No nonfinite capture pixels. Maximum dispatch 15.5862 ms.
@@ -150,21 +150,21 @@ Paths are relative to the repository. Entries marked new were created for this w
 | --- | --- |
 | `.gitignore` | Ignore only local `tmp/gi-checkpoints/` artifacts |
 | `src/CMakeLists.txt` | Register trace integration and CPU BVH modules |
-| `src/camera.cpp` | Remove the controlling specification's stray backtick; no other camera behavior change |
-| `src/main.cpp` | Flush unattended diagnostics and suppress test abort dialogs |
-| `src/vk_engine.h` | Own isolated trace mode, buffers/images, settings, revisions, diagnostics and timing |
-| `src/vk_engine.cpp` | Trace lifecycle and explicit render branch; minimal acquire-SUBOPTIMAL semaphore correction; bounded validation, capture, mode/resize/minimize and invalidation hooks |
-| `src/vk_engine_path_trace.cpp` (new) | Compute resources, descriptors, scene bake/cache/upload, controls, synchronization, timing, GPU/CPU comparisons, HDR and display captures |
-| `src/path_trace_scene.h` (new) | Checked packed CPU/GPU scene ABI and CPU oracle declarations |
-| `src/path_trace_scene.cpp` (new) | CPU BVH build, intersections, deterministic brute-force validation |
-| `src/vk_types.h` | Shared immutable CPU mesh/texture ownership and independent trace material factors |
-| `src/vk_engine_resources.cpp` | Retain mesh/texture upload sources and primitive trace factors; opt-in test scene selection |
-| `src/vk_engine_materials.cpp` | Retain color texture ownership for tracing without changing raster descriptors |
-| `src/vk_loader.cpp` | Retain glTF constant color/metal/roughness/emission/transmission/IOR values |
-| `src/scene.h` | Optional authored emission, transmission and IOR fields |
-| `src/vk_engine_scene_materials.cpp` | Propagate authored trace factors and UV/texture changes independently of raster material updates |
-| `src/vk_engine_scene_io.cpp` | Round-trip optional physical-light/material fields; prevent unattended tests from overwriting the remembered scene |
-| `src/vk_engine_editor.cpp` | Renderer selector and trace-only emission/transmission/IOR editing |
+| `src/Engine/Render/camera.cpp` | Remove the controlling specification's stray backtick; no other camera behavior change |
+| `src/Editor/main.cpp` | Flush unattended diagnostics and suppress test abort dialogs |
+| `src/Engine/Render/vk_engine.h` | Own isolated trace mode, buffers/images, settings, revisions, diagnostics and timing |
+| `src/Engine/Render/vk_engine.cpp` | Trace lifecycle and explicit render branch; minimal acquire-SUBOPTIMAL semaphore correction; bounded validation, capture, mode/resize/minimize and invalidation hooks |
+| `src/Engine/Render/vk_engine_path_trace.cpp` (new) | Compute resources, descriptors, scene bake/cache/upload, controls, synchronization, timing, GPU/CPU comparisons, HDR and display captures |
+| `src/Engine/Render/path_trace_scene.h` (new) | Checked packed CPU/GPU scene ABI and CPU oracle declarations |
+| `src/Engine/Render/path_trace_scene.cpp` (new) | CPU BVH build, intersections, deterministic brute-force validation |
+| `src/Engine/Render/vk_types.h` | Shared immutable CPU mesh/texture ownership and independent trace material factors |
+| `src/Engine/Render/vk_engine_resources.cpp` | Retain mesh/texture upload sources and primitive trace factors; opt-in test scene selection |
+| `src/Engine/Render/vk_engine_materials.cpp` | Retain color texture ownership for tracing without changing raster descriptors |
+| `src/Engine/Render/vk_loader.cpp` | Retain glTF constant color/metal/roughness/emission/transmission/IOR values |
+| `src/Engine/Scene/scene.h` | Optional authored emission, transmission and IOR fields |
+| `src/Engine/Render/vk_engine_scene_materials.cpp` | Propagate authored trace factors and UV/texture changes independently of raster material updates |
+| `src/Engine/Scene/vk_engine_scene_io.cpp` | Round-trip optional physical-light/material fields; prevent unattended tests from overwriting the remembered scene |
+| `src/Editor/vk_engine_editor.cpp` | Renderer selector and trace-only emission/transmission/IOR editing |
 | `shaders/path_trace.comp` (new) | Camera/diagnostic dispatch, progressive component histories, persistent fault flags, display resolve/debug views |
 | `shaders/path_trace_intersect.glsl` (new) | Bounds-checked GPU BVH, triangle/AABB intersections and normals |
 | `shaders/path_trace_transport.glsl` (new) | Deterministic sampling, surface paths, lighting/visibility, roulette and component classification |
@@ -184,7 +184,7 @@ Paths are relative to the repository. Entries marked new were created for this w
 | `docs/global_illumination_reference_design.md` | Append concrete desktop choices and acceptance boundary to the preserved controlling design |
 | `docs/gi_desktop_implementation_report.md` (new) | This checkpoint, validation and handoff record |
 
-Untouched pre-existing modified files: `assets/scenes/.last_scene`, `assets/scenes/screen_space_buffer_lab.json`, `assets/scenes/shadow_showcase.json`, `shaders/input_structures.glsl`, `shaders/ssao.comp`. User edits within `src/vk_engine.h` were retained while trace fields were added. These appear in `git diff` but are not GI changes. CMake-generated binaries, object files and SPIR-V live in existing ignored build locations. Internal checkpoints, logs, GPU captures, source manifests and the initial preservation patch live under ignored `tmp/gi-checkpoints/`; they are not source commits.
+Untouched pre-existing modified files: `assets/scenes/.last_scene`, `assets/scenes/screen_space_buffer_lab.json`, `assets/scenes/shadow_showcase.json`, `shaders/input_structures.glsl`, `shaders/ssao.comp`. User edits within `src/Engine/Render/vk_engine.h` were retained while trace fields were added. These appear in `git diff` but are not GI changes. CMake-generated binaries, object files and SPIR-V live in existing ignored build locations. Internal checkpoints, logs, GPU captures, source manifests and the initial preservation patch live under ignored `tmp/gi-checkpoints/`; they are not source commits.
 
 ### Final validation commands and interpretation
 
@@ -279,7 +279,7 @@ After interactive review exposed that the trace-only fixtures had no gameplay sp
 
 ### Tab resumes gameplay without respawning
 
-Interactive review also exposed an existing unconditional respawn in `set_editor_mode(false)`. `src/vk_engine.cpp` now preserves the paused player's position and camera when returning from the editor, synchronizes the previous physics position, and clears stale velocity/jump input. `src/vk_engine_scene_io.cpp` applies the authored spawn on successful scene load, so opening another scene still starts gameplay in the right place. F1 remains the explicit respawn action.
+Interactive review also exposed an existing unconditional respawn in `set_editor_mode(false)`. `src/Engine/Render/vk_engine.cpp` now preserves the paused player's position and camera when returning from the editor, synchronizes the previous physics position, and clears stale velocity/jump input. `src/Engine/Scene/vk_engine_scene_io.cpp` applies the authored spawn on successful scene load, so opening another scene still starts gameplay in the right place. F1 remains the explicit respawn action.
 
 The new `MIRABILIS_TEST_EDITOR_RESUME=1` bounded check exercises real Tab/F1 key handling, three editor/play cycles away from spawn, an independently moved editor camera, 240 stationary physics steps, and loading another scene. The runner includes this as `editor-resume`, bringing its case count to 18; the earlier 17-case results above remain historical results for the earlier build.
 

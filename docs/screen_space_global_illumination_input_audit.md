@@ -28,13 +28,13 @@ and [final run](gi_desktop_implementation_report.md#final-observed-result-2026-0
 | Motion vectors | No render target, shader output, previous camera matrix, or previous object transform exists. The `velocity` fields found in camera/player code are gameplay state, not screen-space motion vectors. | None | Missing; required for moving-camera temporal accumulation. |
 | Portal mask | Portal silhouettes are encoded transiently as nonzero IDs in the stencil aspect of the main depth/stencil attachment. That attachment is attachment-only, not sampled. There is no sampled mask image. | Main depth/stencil is selected from `D32_SFLOAT_S8_UINT` or `D24_UNORM_S8_UINT`; stencil values identify visible portal regions and recursive levels. | Missing as an SSGI input. Add a dedicated sampled binary mask rather than making SSGI interpret portal IDs. |
 
-Primary evidence: [`init_depth_normal_resources()`](../src/vk_engine_renderer.cpp),
-[`draw_depth_normal_prepass()`](../src/vk_engine_renderer.cpp),
+Primary evidence: [`init_depth_normal_resources()`](../src/Engine/Render/vk_engine_renderer.cpp),
+[`draw_depth_normal_prepass()`](../src/Engine/Render/vk_engine_renderer.cpp),
 [`depth_normal.vert`](../shaders/depth_normal.vert),
 [`depth_normal.frag`](../shaders/depth_normal.frag),
 [`mesh.frag`](../shaders/mesh.frag),
-[`load_scene_texture()`](../src/vk_engine_scene_materials.cpp),
-and [swapchain/draw-image creation](../src/vk_engine.cpp).
+[`load_scene_texture()`](../src/Engine/Render/vk_engine_scene_materials.cpp),
+and [swapchain/draw-image creation](../src/Engine/Render/vk_engine.cpp).
 
 ## Projection and reconstruction contract
 
@@ -60,7 +60,7 @@ existing position debug views are the authoritative convention. Prepass images
 are allocated at window size but only the `_drawExtent` live region is written;
 SSGI UVs and dispatch bounds must preserve the existing render-scale mapping.
 
-Evidence: [`build_scene_data()`](../src/vk_engine_renderer.cpp),
+Evidence: [`build_scene_data()`](../src/Engine/Render/vk_engine_renderer.cpp),
 [`ssao_common.glsl`](../shaders/ssao_common.glsl), and
 [`render_debug.frag`](../shaders/render_debug.frag).
 
@@ -85,8 +85,8 @@ portal color, copy raw stencil IDs into the SSGI contract, or put destination
 depth/normals into the main-camera prepass. Recursive portal interiors remain
 masked as one binary region under Option A.
 
-Evidence: [`draw_portal_masks()`](../src/vk_engine_portals.cpp),
-[portal pipeline state](../src/vk_engine_materials.cpp), and
+Evidence: [`draw_portal_masks()`](../src/Engine/Render/vk_engine_portals.cpp),
+[portal pipeline state](../src/Engine/Render/vk_engine_materials.cpp), and
 [`portal_mask.vert`](../shaders/portal_mask.vert).
 
 ## Milestone 1 resource decisions
@@ -120,9 +120,9 @@ This is a medium-sized geometry-pipeline change rather than a shader-only
 addition. The engine's pipeline builder and rendering-info helper each assume a
 single color attachment today.
 
-Evidence: [`GPUDrawPushConstants`, `GPUSceneData`, and `RenderObject`](../src/vk_types.h),
+Evidence: [`GPUDrawPushConstants`, `GPUSceneData`, and `RenderObject`](../src/Engine/Render/vk_types.h),
 [`mesh.vert`](../shaders/mesh.vert), [`mesh.frag`](../shaders/mesh.frag), and
-[single-attachment pipeline setup](../src/vk_pipelines.cpp).
+[single-attachment pipeline setup](../src/Engine/Render/vk_pipelines.cpp).
 
 ### Linear color history
 
@@ -170,7 +170,7 @@ modulation/compensation for the SSGI fallback term, behind an explicit setting
 and a debug view. It must not multiply screen-space hit lighting or the final
 direct-plus-indirect result.
 
-Evidence: [`build_scene_data()`](../src/vk_engine_renderer.cpp),
+Evidence: [`build_scene_data()`](../src/Engine/Render/vk_engine_renderer.cpp),
 [`mesh.frag`](../shaders/mesh.frag), and
 [`input_structures.glsl`](../shaders/input_structures.glsl).
 

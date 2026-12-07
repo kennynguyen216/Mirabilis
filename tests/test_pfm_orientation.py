@@ -37,7 +37,7 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PFM_TOOL = ROOT / "scripts" / "pfm_to_png.py"
-CAPTURE = ROOT / "src" / "vk_engine_path_trace.cpp"
+CAPTURE = ROOT / "src" / "Engine" / "Render" / "vk_engine_path_trace.cpp"
 
 WIDTH, HEIGHT = 7, 5
 MARKER = (1.0, 0.0, 0.0)

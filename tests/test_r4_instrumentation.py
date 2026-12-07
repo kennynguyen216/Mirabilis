@@ -1,6 +1,6 @@
 """R4 ownership instrumentation has to mean what its record says it means.
 
-The owner bits live in three places -- src/r4_contributions.h, the forward
+The owner bits live in three places -- src/Engine/Render/r4_contributions.h, the forward
 shader's mask and the SSGI trace's ray classes -- and a capture labelled with
 an owner it did not isolate would be read as evidence.  These checks read the
 sources (nothing here needs a GPU) and exercise the analysis arithmetic on
@@ -17,8 +17,8 @@ import unittest
 import numpy as np
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-HEADER = ROOT / "src" / "r4_contributions.h"
-ENGINE_H = ROOT / "src" / "vk_engine.h"
+HEADER = ROOT / "src" / "Engine" / "Render" / "r4_contributions.h"
+ENGINE_H = ROOT / "src" / "Engine" / "Render" / "vk_engine.h"
 MESH = ROOT / "shaders" / "mesh_shading.glsl"
 SSGI = ROOT / "shaders" / "ssgi_body.glsl"
 sys.path.insert(0, str(ROOT / "scripts"))

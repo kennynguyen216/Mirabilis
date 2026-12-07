@@ -77,7 +77,7 @@ Path Trace mode
     present
 ```
 
-The existing raster order is implemented in `src/vk_engine.cpp` around `VulkanEngine::draw()`. FXAA currently runs after world and portal composition, which is correct for raster mode.
+The existing raster order is implemented in `src/Engine/Render/vk_engine.cpp` around `VulkanEngine::draw()`. FXAA currently runs after world and portal composition, which is correct for raster mode.
 
 FXAA must be disabled for reference captures. Jittered primary rays provide antialiasing as the path trace converges, while FXAA would modify and blur the reference result.
 
@@ -481,7 +481,7 @@ Exposure is a display setting and should not affect accumulated physical radianc
 
 ### Milestone 0: clean baseline
 
-- Remove the stray backtick currently present in `src/camera.cpp`.
+- Remove the stray backtick currently present in `src/Engine/Render/camera.cpp`.
 - Confirm the Debug build succeeds.
 - Confirm Vulkan validation reports no new errors during the existing raster path.
 
