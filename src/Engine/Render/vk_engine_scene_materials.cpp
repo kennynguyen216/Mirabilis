@@ -155,7 +155,7 @@ MaterialInstance* VulkanEngine::resolve_scene_material(EntityRef object)
             _device,
             MaterialPass::MainColor,
             resources,
-            globalDescriptorAllocator);
+            _sceneMaterialDescriptors);
     } else {
         // The same writes write_material() makes, so a binding added there
         // cannot be forgotten here.
@@ -189,6 +189,8 @@ void VulkanEngine::clear_scene_material_resources()
         }
     }
     _sceneMaterialRuntimes.clear();
+    // Every scene material set is dead with its runtime. Callers have waited for the GPU.
+    _sceneMaterialDescriptors.clear_pools(_device);
 
     for (auto& [unused, texture] : _sceneTextureCache) {
         if (texture.image != VK_NULL_HANDLE) {

@@ -627,6 +627,9 @@ class VulkanEngine{
     struct SDL_Window* _window {nullptr};
     AllocatedImage _drawImage;
     DescriptorAllocatorGrowable globalDescriptorAllocator;
+    // Material sets for scene objects. Separate so a scene load can reset them all at once
+    // instead of leaking one set per material per load.
+    DescriptorAllocatorGrowable _sceneMaterialDescriptors;
 
     VkDescriptorSet _drawImageDescriptors;
     VkDescriptorSetLayout _drawImageDescriptorLayout;
