@@ -1,0 +1,64 @@
+#include <doctest/doctest.h>
+#include "Core/Log.h"
+
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+#include <string>
+
+using namespace FP;
+
+namespace
+{
+	std::string ReadAll(const std::filesystem::path& path)
+	{
+		std::ifstream file(path);
+		std::stringstream text;
+		text << file.rdbuf();
+		return text.str();
+	}
+
+	void CollectLine(LogLevel, const char* message, void* userData)
+	{
+		static_cast<std::string*>(userData)->append(message).append("\n");
+	}
+}
+
+TEST_CASE("Log_SinksSeeLinesAtOrAboveTheMinimumLevel")
+{
+	std::string seen;
+	Log::AddSink(&CollectLine, &seen);
+	Log::SetMinimumLevel(LogLevel::Warning);
+	FP_LOG("hidden line");
+	FP_LOG_WARN("shown %d", 42);
+	Log::SetMinimumLevel(LogLevel::Info);
+	Log::RemoveSink(&CollectLine, &seen);
+	FP_LOG_ERROR("after removal");
+
+	CHECK(seen.find("hidden line") == std::string::npos);
+	CHECK(seen.find("[warning] shown 42") != std::string::npos);
+	CHECK(seen.find("after removal") == std::string::npos);
+}
+
+TEST_CASE("Log_OpenFileKeepsTheLastThreeRuns")
+{
+	const std::filesystem::path dir = std::filesystem::temp_directory_path() / "mirabilis-log-test";
+	std::filesystem::remove_all(dir);
+	const std::string path = (dir / "run.log").string();
+
+	for (int run = 1; run <= 5; ++run)
+	{
+		REQUIRE(Log::OpenFile(path.c_str()));
+		FP_LOG("run %d", run);
+		Log::Flush();
+	}
+
+	CHECK(ReadAll(dir / "run.log").find("run 5") != std::string::npos);
+	CHECK(ReadAll(dir / "run.1.log").find("run 4") != std::string::npos);
+	CHECK(ReadAll(dir / "run.3.log").find("run 2") != std::string::npos);
+	CHECK_FALSE(std::filesystem::exists(dir / "run.4.log"));
+
+	// Leave the log on a file outside the test folder so the folder can be removed.
+	REQUIRE(Log::OpenFile((std::filesystem::temp_directory_path() / "mirabilis-log-test-final.log").string().c_str()));
+	std::filesystem::remove_all(dir);
+}
