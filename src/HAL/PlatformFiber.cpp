@@ -184,7 +184,16 @@ namespace FP::PlatformFibers
 	{
 		threadFiber = PlatformFiber();
 #if FP_PLATFORM_WINDOWS
-		threadFiber.Context = IsThreadAFiber() ? GetCurrentFiber() : ConvertThreadToFiber(nullptr);
+		if (IsThreadAFiber())
+		{
+			// Someone else converted this thread. Borrow it and leave it as it was found.
+			threadFiber.Context = GetCurrentFiber();
+		}
+		else
+		{
+			threadFiber.Context = ConvertThreadToFiber(nullptr);
+			threadFiber.ConvertedThread = threadFiber.Context != nullptr;
+		}
 #endif
 		// Elsewhere the thread's own stack needs no setup. Its registers are saved on the first switch away.
 	}
@@ -192,7 +201,7 @@ namespace FP::PlatformFibers
 	void RevertThread(PlatformFiber& threadFiber)
 	{
 #if FP_PLATFORM_WINDOWS
-		if (threadFiber.Context)
+		if (threadFiber.ConvertedThread)
 			ConvertFiberToThread();
 #endif
 		threadFiber = PlatformFiber();
