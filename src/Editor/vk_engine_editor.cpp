@@ -2109,11 +2109,13 @@ void VulkanEngine::draw_frame_ui(float deltaTime)
     if (_editorMode) {
         // This full-window dockspace has a transparent centre, so the
         // Vulkan scene remains the editor viewport between side panels.
-        const ImGuiID dockspaceID = ImGui::DockSpaceOverViewport(
-            0,
+        // The layout check must run before DockSpaceOverViewport, which creates the node it tests for.
+        const ImGuiID dockspaceID = ImGui::GetID("EditorDockSpace");
+        setup_default_dock_layout(dockspaceID);
+        ImGui::DockSpaceOverViewport(
+            dockspaceID,
             ImGui::GetMainViewport(),
             ImGuiDockNodeFlags_PassthruCentralNode);
-        setup_default_dock_layout(dockspaceID);
         draw_editor_menu();
     
         // The player model's offset, facing correction, and scale now
