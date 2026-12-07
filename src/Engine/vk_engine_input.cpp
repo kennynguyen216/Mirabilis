@@ -58,6 +58,9 @@ bool VulkanEngine::process_event(const SDL_Event& e)
         // OS key repeat of a held Esc must not fall through to the editor-mode quit below.
         if (!automated_run_environment() && e.key.repeat) return false;
         if (!automated_run_environment() && !_editorMode) {
+            // Scripts still see Escape, as in automated runs, before we leave Play.
+            if (_scriptHost && _mouseCaptured && !ImGui::GetIO().WantCaptureKeyboard)
+                _scriptHost->input().event(mirabilis::scripting::Key::Escape,true,false);
             set_editor_mode(true);
             return false;
         }
