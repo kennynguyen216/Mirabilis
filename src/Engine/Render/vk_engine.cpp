@@ -990,6 +990,12 @@ void VulkanEngine::draw(float deltaTime)
     // Before the surface cache: a relight traces this TLAS (IQ8).  A rebuild
     // waits for the GPU too, and the descriptors below bind it.
     update_sun_casters();
+    // The path tracer's scene rebuild destroys and recreates the triangle, material and emitter
+    // buffers that write_emitter_descriptors() and the radiosity pass bind into this frame's
+    // command buffer. Do it here, before any of that, so draw_path_trace()'s own call finds it current.
+    if (_rendererMode == RendererMode::SoftwarePathTrace && _traceSupported) {
+        update_trace_scene();
+    }
     // Before recording starts: a rebuild waits for the GPU and runs its own
     // submissions, which must not happen in the middle of this frame's.
     if ((_debugViews.view == RenderDebugView::SDFTrace && _sdf.source == 1) ||
