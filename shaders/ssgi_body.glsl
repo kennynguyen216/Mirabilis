@@ -177,6 +177,9 @@ bool hzb_march(vec3 origin, vec3 direction, out vec2 hitUV, out float hitDepth,
     vec3 p0 = vec3((c0.xy / c0.w * 0.5 + 0.5) * extent, c0.z / c0.w);
     vec3 p1 = vec3((c1.xy / c1.w * 0.5 + 0.5) * extent, c1.z / c1.w);
     vec3 d = p1 - p0;
+    // An origin that projects off screen has no pyramid cell to start from, and fetching one
+    // reads outside the image. The screen has no answer there; the caller falls back.
+    if (any(lessThan(p0.xy, vec2(0.0))) || any(greaterThanEqual(p0.xy, extent))) return false;
     // Clip to the screen: past its edge the screen has no answer.
     float tEnd = 1.0;
     for (int axis = 0; axis < 2; ++axis) {
@@ -196,7 +199,9 @@ bool hzb_march(vec3 origin, vec3 direction, out vec2 hitUV, out float hitDepth,
     // stride out, past the thickness a hit allows.
     float t = 1.0 / pixelsPerT;
     vec3 start = p0 + d * t;
-    if (start.z < texelFetch(hzbDepth, ivec2(floor(start.xy)), 0).r) return false;
+    // The first step can land one pixel past the edge, so keep the fetch inside the image.
+    ivec2 startCell = clamp(ivec2(floor(start.xy)), ivec2(0), ivec2(extent) - ivec2(1));
+    if (start.z < texelFetch(hzbDepth, startCell, 0).r) return false;
     int level = 0;
     int maxIterations = 4 * max(1, int(PushConstants.settings.w + 0.5));
     while (iterations < maxIterations && t < tEnd) {
