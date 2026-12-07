@@ -84,7 +84,10 @@ TEST_CASE("Job_WaitParksInsteadOfBlocking")
 
 TEST_CASE("Job_WaitForPartialCounts")
 {
-	ScopedJobs jobs;
+	// Two workers on purpose: one spins on the blocked job, the other has to run the rest.
+	JobSystemDesc desc;
+	desc.WorkerCount = 2;
+	ScopedJobs jobs(desc);
 	JobCounter counter;
 	std::atomic<bool> release{ false };
 	JobSystem::Run([&release]() {

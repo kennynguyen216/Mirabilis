@@ -13,6 +13,7 @@ jobs:
   # Scene, physics and scripting tests plus the Python checks. No GPU needed.
   tests:
     runs-on: windows-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -34,6 +35,7 @@ jobs:
   # Compiles the Vulkan editor and every shader. Runners have no GPU, so it is not run.
   engine:
     runs-on: windows-latest
+    timeout-minutes: 20
     env:
       VULKAN_VERSION: 1.4.357.0
     steps:
