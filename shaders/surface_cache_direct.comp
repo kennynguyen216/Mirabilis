@@ -291,6 +291,16 @@ vec3 emitter_irradiance(vec3 world, vec3 normal, ivec2 texel, out float visibleF
     return sum / float(EmitterSamples);
 }
 
+// RGBA16F holds at most 65504; a near-field emitter can exceed it and turn into Inf, which later
+// passes read back and keep. Store a finite value instead (non-finite becomes 0).
+vec3 finite_half(vec3 v)
+{
+    for (int i = 0; i < 3; ++i) {
+        if (isnan(v[i]) || isinf(v[i])) v[i] = 0.0;
+    }
+    return min(v, vec3(6.0e4));
+}
+
 void main()
 {
     uvec2 local = gl_GlobalInvocationID.xy;
@@ -334,7 +344,7 @@ void main()
     // sky and emitter light are still in their own pages.
     if (PushConstants.fieldMax.w > 0.5) {
         vec3 kept = imageLoad(skyPage, texel).rgb + imageLoad(emitterPage, texel).rgb;
-        imageStore(directPage, texel, vec4(light + kept, 1.0));
+        imageStore(directPage, texel, vec4(finite_half(light + kept), 1.0));
         return;
     }
     // The sky over the whole hemisphere this texel faces: outdoors most of
@@ -350,7 +360,7 @@ void main()
         visibleFraction = 1.0;
     }
     light += emitterLight;
-    imageStore(directPage, texel, vec4(light, 1.0));
-    imageStore(emitterPage, texel, vec4(emitterLight, visibleFraction));
-    imageStore(skyPage, texel, vec4(skyLight, 1.0));
+    imageStore(directPage, texel, vec4(finite_half(light), 1.0));
+    imageStore(emitterPage, texel, vec4(finite_half(emitterLight), visibleFraction));
+    imageStore(skyPage, texel, vec4(finite_half(skyLight), 1.0));
 }
