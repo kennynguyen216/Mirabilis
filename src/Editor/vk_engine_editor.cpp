@@ -1767,11 +1767,15 @@ void VulkanEngine::draw_screen_buffer_settings()
         }
         ImGui::SeparatorText("SSGI Milestone 5");
         ImGui::Checkbox("Run SSGI", &_ssgi.enabled);
-        ImGui::Checkbox("Lumen-lite World Fallback", &_ssgi.lumenEnabled);
+        // Each of these swaps the estimator, so the old history would blend with the new one for ~50 frames.
+        if (ImGui::Checkbox("Lumen-lite World Fallback", &_ssgi.lumenEnabled))
+            _ssgi.historyValid = false;
         if (_ssgi.lumenEnabled && ImGui::Checkbox("Screen Trace", &_ssgi.screenTraceEnabled))
             _ssgi.historyValid = false;
-        ImGui::Checkbox("Screen Probes", &_ssgi.probesEnabled);
-        ImGui::Checkbox("Hierarchical Screen Trace", &_ssgi.hzbEnabled);
+        if (ImGui::Checkbox("Screen Probes", &_ssgi.probesEnabled))
+            _ssgi.historyValid = false;
+        if (ImGui::Checkbox("Hierarchical Screen Trace", &_ssgi.hzbEnabled))
+            _ssgi.historyValid = false;
         if (_ssgi.lumenEnabled && !lumen_lite_ready()) {
             ImGui::TextDisabled("Waiting for the scene field and surface cache;");
             ImGui::TextDisabled("bake assets/sdf/queue if meshes are missing.");
