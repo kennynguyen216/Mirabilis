@@ -62,3 +62,18 @@ TEST_CASE("Log_OpenFileKeepsTheLastThreeRuns")
 	REQUIRE(Log::OpenFile((std::filesystem::temp_directory_path() / "mirabilis-log-test-final.log").string().c_str()));
 	std::filesystem::remove_all(dir);
 }
+
+TEST_CASE("Log_WarningsAndErrorsReachTheFileWithoutAFlush")
+{
+	const std::filesystem::path path = std::filesystem::temp_directory_path() / "mirabilis-log-test-flush.log";
+	REQUIRE(Log::OpenFile(path.string().c_str()));
+	FP_LOG_WARN("flush check warning");
+	FP_LOG_ERROR("flush check error");
+
+	// No Log::Flush here: a crash right now would not get one either.
+	const std::string text = ReadAll(path);
+	CHECK(text.find("flush check warning") != std::string::npos);
+	CHECK(text.find("flush check error") != std::string::npos);
+
+	REQUIRE(Log::OpenFile((std::filesystem::temp_directory_path() / "mirabilis-log-test-final.log").string().c_str()));
+}

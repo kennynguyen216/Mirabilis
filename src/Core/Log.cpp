@@ -123,6 +123,10 @@ namespace FP::Log
 			const auto thread = std::hash<std::thread::id>()(std::this_thread::get_id());
 			std::fprintf(state.File, "[%04d-%02d-%02d %s] [%zx] [%s] %s\n", local.tm_year + 1900, local.tm_mon + 1, local.tm_mday,
 				stamp, thread, LevelName(level), message);
+			// A crash would lose whatever is still in the stdio buffer, and these are the lines
+			// that explain it. Info and verbose lines wait for the buffer to fill.
+			if (level >= LogLevel::Warning)
+				std::fflush(state.File);
 		}
 		for (const Sink& sink : state.Sinks)
 		{

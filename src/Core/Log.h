@@ -34,7 +34,8 @@ namespace FP
 		// the last three runs are kept next to it as name.1.log, name.2.log and name.3.log.
 		bool OpenFile(const char* path);
 
-		// Writes out anything buffered. Only verbose lines ever wait in the buffer.
+		// Writes out anything buffered. Warnings and errors are flushed as they are written;
+		// info and verbose lines to the file can wait in the buffer.
 		void Flush();
 	}
 }
