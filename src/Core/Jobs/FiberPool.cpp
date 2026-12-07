@@ -41,8 +41,10 @@ namespace FP
 		m_Free.Clear();
 	}
 
-	PooledFiber* FiberPool::Acquire()
+	PooledFiber* FiberPool::Acquire(bool* createFailed)
 	{
+		if (createFailed)
+			*createFailed = false;
 		std::lock_guard lock(m_Mutex);
 		if (!m_Free.IsEmpty())
 			return m_Free.Pop();
@@ -54,6 +56,8 @@ namespace FP
 		if (!PlatformFibers::Create(fiber->Platform, m_RequestedStackSize, m_Entry, fiber))
 		{
 			delete fiber;
+			if (createFailed)
+				*createFailed = true;
 			return nullptr;
 		}
 		m_Fibers.Add(fiber);

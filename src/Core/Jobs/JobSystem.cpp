@@ -107,6 +107,8 @@ namespace FP
 		std::condition_variable Wake;
 		std::atomic<int32> Sleeping{ 0 };
 		std::atomic<int32> WaiterCount{ 0 };
+		// Fibers currently executing a job on some worker (not parked, not free).
+		std::atomic<int32> RunningFibers{ 0 };
 		std::atomic<bool> Running{ false };
 
 		static void FiberMain(void* arg);
@@ -161,6 +163,7 @@ namespace FP
 		if (pending == Handoff::Finished)
 		{
 			Fibers.Release(fiber);
+			RunningFibers.fetch_sub(1, std::memory_order_acq_rel);
 			return;
 		}
 		if (pending == Handoff::Waiting)
@@ -169,6 +172,7 @@ namespace FP
 			Waiters.Add(thread.PendingWait);
 			WaiterCount.fetch_add(1, std::memory_order_release);
 		}
+		RunningFibers.fetch_sub(1, std::memory_order_acq_rel);
 		// The counter may have finished while the fiber was parking, so make sure someone looks.
 		if (thread.PendingWait.Counter->Get() <= thread.PendingWait.Target)
 			WakeWorkers(false);
@@ -194,13 +198,25 @@ namespace FP
 				{
 					if (queue.Num() == 0)
 						continue;
-					fiber = Fibers.Acquire();
+					bool createFailed = false;
+					fiber = Fibers.Acquire(&createFailed);
 					if (!fiber)
-						FP_FATAL("All %d job fibers are in use and parked, and jobs are still queued. Raise JobSystemDesc::MaxFiberCount.", Fibers.GetCapacity());
+					{
+						if (createFailed)
+							FP_FATAL("Could not create a job fiber (%d exist, max %d); the OS refused the stack allocation.", Fibers.GetCapacity(), Fibers.GetMaxCount());
+						// At the cap. Fibers running on other workers will finish or park and free a slot, so retry;
+						// it is a real deadlock only when nothing is running and every fiber is parked.
+						if (RunningFibers.load(std::memory_order_acquire) == 0)
+							FP_FATAL("All %d job fibers are in use and parked, and jobs are still queued. Raise JobSystemDesc::MaxFiberCount.", Fibers.GetCapacity());
+						break;
+					}
 					queue.Pop(FiberJobs[fiber->Index]);
 					break;
 				}
 			}
+			// Counted under the lock so another worker never sees this fiber as neither running nor free.
+			if (fiber)
+				RunningFibers.fetch_add(1, std::memory_order_acq_rel);
 		}
 		if (!fiber)
 			return false;

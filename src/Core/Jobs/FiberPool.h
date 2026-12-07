@@ -32,8 +32,9 @@ namespace FP
 		bool Initialize(int32 count, usize stackSize, PlatformFiber::EntryFn entry, int32 maxCount = 0);
 		void Shutdown();
 
-		// Null when every fiber is in use and the pool is at maxCount.
-		PooledFiber* Acquire();
+		// Null when every fiber is in use and the pool is at maxCount, or when making a new fiber
+		// failed; createFailed (optional) is set true only for the latter.
+		PooledFiber* Acquire(bool* createFailed = nullptr);
 		void Release(PooledFiber* fiber);
 
 		int32 GetCapacity();
