@@ -286,7 +286,10 @@ namespace FP
 			const usize bytes = static_cast<usize>(capacity) * sizeof(T);
 
 			MemoryBlock block;
-			if constexpr (Relocatable)
+			// A shrink always moves to a new block. The base Reallocate keeps the old block when
+			// the new size fits, but the capacity set below would then no longer match the block,
+			// and Free would hand it back to the wrong size class.
+			if (Relocatable && !exact)
 			{
 				block = m_Allocator->Reallocate(CurrentBlock(), bytes, alignof(T));
 			}
