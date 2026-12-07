@@ -276,6 +276,10 @@ namespace FP
 			worker.join();
 		system.Workers.Clear();
 
+		// Anything still queued or parked is dropped below, so its counter would never finish.
+		FP_ASSERT(system.Queues[0].Num() == 0 && system.Queues[1].Num() == 0 && system.Queues[2].Num() == 0 && system.Waiters.IsEmpty(),
+			"Job system shut down with unfinished jobs");
+
 		PlatformFibers::RevertThread(system.MainThread.Scheduler);
 		SetCurrentThread(nullptr);
 		system.Fibers.Shutdown();

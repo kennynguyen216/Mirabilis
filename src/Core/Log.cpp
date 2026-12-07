@@ -2,6 +2,7 @@
 #include "Core/Assert.h"
 #include "HAL/PlatformMisc.h"
 
+#include <atomic>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -26,7 +27,7 @@ namespace FP::Log
 		struct LogState
 		{
 			std::mutex Mutex;
-			LogLevel MinimumLevel = LogLevel::Info;
+			std::atomic<LogLevel> MinimumLevel{ LogLevel::Info };
 			Sink Sinks[8];
 			std::FILE* File = nullptr;
 
@@ -83,7 +84,7 @@ namespace FP::Log
 	void WriteV(LogLevel level, const char* fmt, va_list args)
 	{
 		LogState& state = GetState();
-		if (level < state.MinimumLevel)
+		if (level < state.MinimumLevel.load(std::memory_order_relaxed))
 			return;
 
 		// Most lines fit the stack buffer. Longer ones are formatted again at full size.
@@ -170,9 +171,7 @@ namespace FP::Log
 
 	void SetMinimumLevel(LogLevel level)
 	{
-		LogState& state = GetState();
-		std::lock_guard lock(state.Mutex);
-		state.MinimumLevel = level;
+		GetState().MinimumLevel.store(level, std::memory_order_relaxed);
 	}
 
 	bool OpenFile(const char* path)
