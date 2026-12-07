@@ -108,7 +108,6 @@ namespace FP
 		std::atomic<int32> Sleeping{ 0 };
 		std::atomic<int32> WaiterCount{ 0 };
 		std::atomic<bool> Running{ false };
-		std::atomic<bool> WarnedFibersExhausted{ false };
 
 		static void FiberMain(void* arg);
 		static void WorkerMain(int32 index);
@@ -197,11 +196,7 @@ namespace FP
 						continue;
 					fiber = Fibers.Acquire();
 					if (!fiber)
-					{
-						if (!WarnedFibersExhausted.exchange(true))
-							FP_LOG_WARN("All %d job fibers are busy. Raise JobSystemDesc::FiberCount.", Fibers.GetCapacity());
-						break;
-					}
+						FP_FATAL("All %d job fibers are in use and parked, and jobs are still queued. Raise JobSystemDesc::MaxFiberCount.", Fibers.GetCapacity());
 					queue.Pop(FiberJobs[fiber->Index]);
 					break;
 				}
@@ -248,8 +243,11 @@ namespace FP
 		if (system.Desc.WorkerCount <= 0)
 			system.Desc.WorkerCount = std::max(1, static_cast<int32>(std::thread::hardware_concurrency()) - 1);
 
-		system.FiberJobs.Resize(system.Desc.FiberCount);
-		if (!system.Fibers.Initialize(system.Desc.FiberCount, system.Desc.FiberStackSize, &JobSystemInternals::FiberMain))
+		if (system.Desc.MaxFiberCount < system.Desc.FiberCount)
+			system.Desc.MaxFiberCount = system.Desc.FiberCount;
+		// One slot per possible fiber, allocated now because workers index it without a lock.
+		system.FiberJobs.Resize(system.Desc.MaxFiberCount);
+		if (!system.Fibers.Initialize(system.Desc.FiberCount, system.Desc.FiberStackSize, &JobSystemInternals::FiberMain, system.Desc.MaxFiberCount))
 		{
 			delete GSystem;
 			GSystem = nullptr;
@@ -263,7 +261,7 @@ namespace FP
 		for (int32 i = 0; i < system.Desc.WorkerCount; ++i)
 			system.Workers.Emplace(&JobSystemInternals::WorkerMain, i);
 
-		FP_LOG("Job system: %d workers, %d fibers of %zu KB", system.Desc.WorkerCount, system.Desc.FiberCount, system.Fibers.GetStackSize() / 1024);
+		FP_LOG("Job system: %d workers, %d fibers (up to %d) of %zu KB", system.Desc.WorkerCount, system.Desc.FiberCount, system.Desc.MaxFiberCount, system.Fibers.GetStackSize() / 1024);
 		return true;
 	}
 

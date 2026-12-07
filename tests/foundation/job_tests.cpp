@@ -3,7 +3,11 @@
 #include "HAL/PlatformMisc.h"
 #include "Core/Log.h"
 
+#include <chrono>
+#include <condition_variable>
+#include <cstdlib>
 #include <memory>
+#include <mutex>
 #include <thread>
 
 using namespace FP;
@@ -146,4 +150,40 @@ TEST_CASE("Job_NestedParallelFor")
 		JobSystem::ParallelFor(100, 10, [&sum, outer](int32 inner) { sum.fetch_add(outer * 100 + inner, std::memory_order_relaxed); });
 	});
 	CHECK(sum.load() == static_cast<int64>(1600) * 1599 / 2);
+}
+
+TEST_CASE("Job_NestedParallelForPastFiberCount")
+{
+	// More outer jobs than fibers, each parked on an inner ParallelFor. With a fixed pool every
+	// fiber ends up parked and the inner jobs never start. The pool has to grow instead.
+	// A hang cannot fail a doctest case from inside, so the watchdog ends the process.
+	std::mutex mutex;
+	std::condition_variable cv;
+	bool finished = false;
+	std::thread watchdog([&]() {
+		std::unique_lock lock(mutex);
+		if (!cv.wait_for(lock, std::chrono::seconds(20), [&]() { return finished; }))
+		{
+			std::fprintf(stderr, "Job_NestedParallelForPastFiberCount hung: job system deadlock\n");
+			std::_Exit(1);
+		}
+	});
+
+	{
+		JobSystemDesc desc;
+		desc.FiberCount = 16;
+		ScopedJobs jobs(desc);
+		std::atomic<int32> inner{ 0 };
+		JobSystem::ParallelFor(200, 1, [&inner](int32) {
+			JobSystem::ParallelFor(8, 1, [&inner](int32) { inner.fetch_add(1, std::memory_order_relaxed); });
+		});
+		CHECK(inner.load() == 200 * 8);
+	}
+
+	{
+		std::lock_guard lock(mutex);
+		finished = true;
+	}
+	cv.notify_all();
+	watchdog.join();
 }
