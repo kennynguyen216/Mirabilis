@@ -553,16 +553,18 @@ void VulkanEngine::draw_portal_sky(
         nullptr);
     PortalSkyPushConstants pushConstants{};
     pushConstants.environmentTint = _traceSettings.lighting.environmentTint;
-    const bool lumen = _ssgi.enabled && _ssgi.lumenEnabled &&
+    // The sky seen through a portal must match the main camera's sky (sky.comp): same source, intensity,
+    // tint and black policy, whether or not Lumen is on. Only the legacy gradient effect differs.
+    const bool mainSkyPolicy = currentBackgroundEffect == 1 &&
         !(SDL_getenv("MIRABILIS_TEST_FRAMES") && SDL_getenv("MIRABILIS_R6_PORTAL_GI_CONTROL"));
     const ComputePushConstants& background = backgroundEffects[currentBackgroundEffect].data;
-    pushConstants.data1 = lumen ? glm::vec4(_traceSettings.lighting.environment.y) : background.data1;
+    pushConstants.data1 = mainSkyPolicy ? glm::vec4(_traceSettings.lighting.environment.y) : background.data1;
     pushConstants.data2 = background.data2;
     pushConstants.settings = glm::vec4(
-        lumen ? (_ssgi.traceEnvironmentMap ? 1.0f : 0.0f) : float(currentBackgroundEffect),
+        mainSkyPolicy ? (_ssgi.traceEnvironmentMap ? 1.0f : 0.0f) : float(currentBackgroundEffect),
         static_cast<float>(extent.width),
         static_cast<float>(extent.height),
-        lumen ? _traceSettings.lighting.environment.x : -1.0f);
+        mainSkyPolicy ? _traceSettings.lighting.environment.x : -1.0f);
     // The inverse view matrix is the camera's world transform.  Its first
     // two columns are right/up; local -Z is the camera's forward direction.
     const glm::mat4 cameraWorld = glm::inverse(skyCamera.view);

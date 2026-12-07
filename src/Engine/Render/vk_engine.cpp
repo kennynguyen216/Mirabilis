@@ -478,7 +478,12 @@ void VulkanEngine::init()
     }
     // After the presets, so a capture run can compare against the frame
     // without screen-space GI whatever else it asked for.
-    apply_env_flag("MIRABILIS_LUMEN_LITE", _ssgi.lumenEnabled);
+    // Interactive sessions default to Lumen: it is what lets a portal camera gather the same indirect
+    // light as the main view, and it falls back to plain SSGI until the scene field is ready. Automated
+    // runs keep plain SSGI unless they ask, so their captured baselines do not move.
+    // apply_env_flag turns a flag off when its variable is absent, so only call it when one is set.
+    if (SDL_getenv("MIRABILIS_LUMEN_LITE")) apply_env_flag("MIRABILIS_LUMEN_LITE", _ssgi.lumenEnabled);
+    else _ssgi.lumenEnabled = !automated_run_environment();
     apply_env_flag("MIRABILIS_SSGI_PROBES", _ssgi.probesEnabled);
     apply_env_flag("MIRABILIS_SSGI_HZB", _ssgi.hzbEnabled);
     // Exact world hits avoid the screen march's camera-dependent visibility
