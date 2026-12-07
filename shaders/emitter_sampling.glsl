@@ -90,6 +90,9 @@ vec3 emitter_sample(vec3 world, vec3 normal, uint count, vec3 xi, float voxel,
         return vec3(0.0);
     }
     direction = delta * inversesqrt(distanceSquared);
+    // The weight divides by distance squared. A texel touching the emitter would otherwise give
+    // values past the half-float range of the cache pages, which store as Inf. 1 cm floors it.
+    distanceSquared = max(distanceSquared, 1e-4);
     vec3 crossEdges = cross(emitter.p1.xyz - emitter.p0.xyz, emitter.p2.xyz - emitter.p0.xyz);
     float twiceArea = length(crossEdges);
     vec3 emitterNormal = authoredSideNormal(emitter, crossEdges / twiceArea);

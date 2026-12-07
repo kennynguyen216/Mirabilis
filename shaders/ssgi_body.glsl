@@ -269,8 +269,9 @@ TraceOrigin trace_origin(vec2 screenUV, float depth)
     screenUV = ssgi_geometry_uv(screenUV, vec2(PushConstants.quality.yz));
     TraceOrigin o;
     o.position = view_position(screenUV, depth);
-    o.normal = normalize(texture(prepassNormal,
-        frame_uv(screenUV, prepassNormal)).xyz);
+    vec3 rawNormal = texture(prepassNormal, frame_uv(screenUV, prepassNormal)).xyz;
+    // A zero prepass normal would normalise to NaN and poison every ray from this pixel.
+    o.normal = dot(rawNormal, rawNormal) > 1e-12 ? normalize(rawNormal) : vec3(0.0, 0.0, 1.0);
     vec4 world = sceneData.inverseViewProjection *
         vec4(screenUV * 2.0 - 1.0, depth, 1.0);
     o.worldPosition = world.xyz / world.w;
