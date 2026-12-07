@@ -1,10 +1,15 @@
 #include <doctest/doctest.h>
 #include "Core/Log.h"
 
+#include <atomic>
+#include <chrono>
+#include <cstdlib>
 #include <filesystem>
+#include <future>
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <thread>
 
 using namespace FP;
 
@@ -76,4 +81,36 @@ TEST_CASE("Log_WarningsAndErrorsReachTheFileWithoutAFlush")
 	CHECK(text.find("flush check error") != std::string::npos);
 
 	REQUIRE(Log::OpenFile((std::filesystem::temp_directory_path() / "mirabilis-log-test-final.log").string().c_str()));
+}
+
+namespace
+{
+	std::atomic<bool> g_InSink{ false };
+
+	void LoggingSink(LogLevel, const char*, void*)
+	{
+		// Logs once from another thread and waits for it. If the sink runs under the log lock,
+		// that thread can never take the lock and the join never returns. The flag stops the
+		// sink from calling itself forever.
+		if (g_InSink.exchange(true))
+			return;
+		std::thread other([]() { FP_LOG("logged from a thread started by a sink"); });
+		other.join();
+		g_InSink = false;
+	}
+}
+
+TEST_CASE("Log_SinkMayLogWithoutDeadlock")
+{
+	// With sinks called under the log mutex, the thread the sink waits for cannot log and this hangs.
+	auto done = std::async(std::launch::async, []() {
+		Log::AddSink(&LoggingSink, nullptr);
+		FP_LOG("outer line");
+		Log::RemoveSink(&LoggingSink, nullptr);
+	});
+	if (done.wait_for(std::chrono::seconds(10)) != std::future_status::ready)
+	{
+		std::fprintf(stderr, "Log_SinkMayLogWithoutDeadlock hung: sink ran under the log lock\n");
+		std::_Exit(1);
+	}
 }

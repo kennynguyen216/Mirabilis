@@ -2,6 +2,7 @@
 #include "Core/Assert.h"
 #include "HAL/PlatformMisc.h"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdio>
@@ -115,21 +116,27 @@ namespace FP::Log
 
 		std::string line = std::string("[") + stamp + "] [" + LevelName(level) + "] " + message;
 
-		std::lock_guard lock(state.Mutex);
-		std::FILE* console = level >= LogLevel::Warning ? stderr : stdout;
-		std::fprintf(console, "%s\n", line.c_str());
-		PlatformMisc::DebugOutput(line.c_str());
-		if (state.File)
+		// Sinks run after the lock is released: one that logs or adds a sink would otherwise
+		// deadlock on this non-recursive mutex. Sinks removed meanwhile may still get this one line.
+		Sink sinks[8];
 		{
-			const auto thread = std::hash<std::thread::id>()(std::this_thread::get_id());
-			std::fprintf(state.File, "[%04d-%02d-%02d %s] [%zx] [%s] %s\n", local.tm_year + 1900, local.tm_mon + 1, local.tm_mday,
-				stamp, thread, LevelName(level), message);
-			// A crash would lose whatever is still in the stdio buffer, and these are the lines
-			// that explain it. Info and verbose lines wait for the buffer to fill.
-			if (level >= LogLevel::Warning)
-				std::fflush(state.File);
+			std::lock_guard lock(state.Mutex);
+			std::FILE* console = level >= LogLevel::Warning ? stderr : stdout;
+			std::fprintf(console, "%s\n", line.c_str());
+			PlatformMisc::DebugOutput(line.c_str());
+			if (state.File)
+			{
+				const auto thread = std::hash<std::thread::id>()(std::this_thread::get_id());
+				std::fprintf(state.File, "[%04d-%02d-%02d %s] [%zx] [%s] %s\n", local.tm_year + 1900, local.tm_mon + 1, local.tm_mday,
+					stamp, thread, LevelName(level), message);
+				// A crash would lose whatever is still in the stdio buffer, and these are the lines
+				// that explain it. Info and verbose lines wait for the buffer to fill.
+				if (level >= LogLevel::Warning)
+					std::fflush(state.File);
+			}
+			std::copy(std::begin(state.Sinks), std::end(state.Sinks), sinks);
 		}
-		for (const Sink& sink : state.Sinks)
+		for (const Sink& sink : sinks)
 		{
 			if (sink.Fn)
 				sink.Fn(level, line.c_str(), sink.UserData);
