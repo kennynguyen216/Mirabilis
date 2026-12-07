@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <condition_variable>
 #include <cstdio>
 #include <cstdlib>
 #include <ctime>
@@ -31,6 +32,9 @@ namespace FP::Log
 			std::atomic<LogLevel> MinimumLevel{ LogLevel::Info };
 			Sink Sinks[8];
 			std::FILE* File = nullptr;
+			// Dispatches currently calling sinks (guarded by Mutex); RemoveSink waits for zero.
+			int InFlight = 0;
+			std::condition_variable Idle;
 
 			~LogState()
 			{
@@ -44,6 +48,9 @@ namespace FP::Log
 			static LogState state;
 			return state;
 		}
+
+		// How many sink dispatches this thread is inside (a sink may log, which nests).
+		thread_local int t_DispatchDepth = 0;
 
 		const char* LevelName(LogLevel level)
 		{
@@ -135,11 +142,19 @@ namespace FP::Log
 					std::fflush(state.File);
 			}
 			std::copy(std::begin(state.Sinks), std::end(state.Sinks), sinks);
+			++state.InFlight;
 		}
+		++t_DispatchDepth;
 		for (const Sink& sink : sinks)
 		{
 			if (sink.Fn)
 				sink.Fn(level, line.c_str(), sink.UserData);
+		}
+		--t_DispatchDepth;
+		{
+			std::lock_guard lock(state.Mutex);
+			if (--state.InFlight == 0)
+				state.Idle.notify_all();
 		}
 	}
 
@@ -168,12 +183,17 @@ namespace FP::Log
 	void RemoveSink(SinkFn fn, void* userData)
 	{
 		LogState& state = GetState();
-		std::lock_guard lock(state.Mutex);
+		std::unique_lock lock(state.Mutex);
 		for (Sink& sink : state.Sinks)
 		{
 			if (sink.Fn == fn && sink.UserData == userData)
 				sink = {};
 		}
+		// A dispatch that copied the sink before it was cleared may still be calling it. Wait for
+		// all of them, except when we are inside a sink ourselves (waiting would deadlock on our own call).
+		// ponytail: waits for every dispatch, not just ones holding this sink; fine unless logging never pauses.
+		if (t_DispatchDepth == 0)
+			state.Idle.wait(lock, [&state]() { return state.InFlight == 0; });
 	}
 
 	void SetMinimumLevel(LogLevel level)

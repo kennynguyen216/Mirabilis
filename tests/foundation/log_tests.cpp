@@ -114,3 +114,52 @@ TEST_CASE("Log_SinkMayLogWithoutDeadlock")
 		std::_Exit(1);
 	}
 }
+
+namespace
+{
+	std::atomic<bool> g_SlowSinkEntered{ false };
+	std::atomic<bool> g_SlowSinkRunning{ false };
+
+	void SlowSink(LogLevel, const char*, void*)
+	{
+		g_SlowSinkRunning = true;
+		g_SlowSinkEntered = true;
+		std::this_thread::sleep_for(std::chrono::milliseconds(200));
+		g_SlowSinkRunning = false;
+	}
+}
+
+TEST_CASE("Log_RemoveSinkWaitsForARunningSink")
+{
+	g_SlowSinkEntered = false;
+	g_SlowSinkRunning = false;
+	Log::AddSink(&SlowSink, nullptr);
+	std::thread logger([]() { FP_LOG("slow sink line"); });
+	while (!g_SlowSinkEntered)
+		std::this_thread::yield();
+	Log::RemoveSink(&SlowSink, nullptr);
+	// If RemoveSink returned early the sink would still be sleeping here.
+	CHECK(!g_SlowSinkRunning);
+	logger.join();
+}
+
+namespace
+{
+	void SelfRemovingSink(LogLevel, const char*, void*)
+	{
+		Log::RemoveSink(&SelfRemovingSink, nullptr);
+	}
+}
+
+TEST_CASE("Log_SinkMayRemoveItself")
+{
+	auto done = std::async(std::launch::async, []() {
+		Log::AddSink(&SelfRemovingSink, nullptr);
+		FP_LOG("remove me");
+	});
+	if (done.wait_for(std::chrono::seconds(10)) != std::future_status::ready)
+	{
+		std::fprintf(stderr, "Log_SinkMayRemoveItself hung\n");
+		std::_Exit(1);
+	}
+}
