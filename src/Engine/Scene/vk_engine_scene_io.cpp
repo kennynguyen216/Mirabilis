@@ -263,7 +263,12 @@ bool VulkanEngine::request_quit()
     if (!_sceneDocument.dirty || automated_run_environment()) return true;
     // The prompt is an editor panel, so leave Play first.
     if (!_editorMode) set_editor_mode(true);
-    if (!_editorMode) return true; // could not leave Play; do not trap the user in a prompt nobody can see
+    if (!_editorMode) {
+        // Could not leave Play, so no prompt can be shown. Interactive cleanup no longer saves, so save
+        // here as it always did before, rather than losing the edits.
+        save_editor_scene();
+        return true;
+    }
     _dirtyPrompt = {DirtyPromptAction::Quit, true, {}};
     return false;
 }
