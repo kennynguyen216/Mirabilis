@@ -360,7 +360,10 @@ void main()
         visibleFraction = 1.0;
     }
     light += emitterLight;
-    imageStore(directPage, texel, vec4(finite_half(light), 1.0));
-    imageStore(emitterPage, texel, vec4(finite_half(emitterLight), visibleFraction));
-    imageStore(skyPage, texel, vec4(finite_half(skyLight), 1.0));
+    light = finite_half(light);
+    emitterLight = finite_half(emitterLight);
+    skyLight = finite_half(skyLight);
+    imageStore(directPage, texel, vec4(light, 1.0));
+    imageStore(emitterPage, texel, vec4(emitterLight, visibleFraction));
+    imageStore(skyPage, texel, vec4(skyLight, 1.0));
 }
