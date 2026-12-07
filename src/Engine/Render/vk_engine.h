@@ -1359,6 +1359,10 @@ class VulkanEngine{
             float historyWeight{};
             // R4.64 control: clamp temporal history at full strength.
             bool fullClampControl{false};
+            // IQ10 control: the nearest-texel primary cache-sky read. Read once at startup.
+            bool nearestSkyControl{false};
+            // IQ9 diagnostic: offsets the SSGI noise seed. Read once at startup.
+            uint32_t seedOffset{0};
             float depthRejection{0.003f};
             float normalRejection{0.85f};
             float velocityRejection{0.10f};

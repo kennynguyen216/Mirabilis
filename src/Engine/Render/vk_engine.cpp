@@ -449,6 +449,20 @@ void VulkanEngine::init()
         _surfaceCache.radiosityTexelBudget = 300000u;
     // R4.64 same-build control for the motion-scaled temporal clamp.
     _ssgi.fullClampControl = SDL_getenv("MIRABILIS_R4_FULL_CLAMP_CONTROL") != nullptr;
+    {
+        const char* nearestSky = SDL_getenv("MIRABILIS_IQ10_NEAREST_SKY");
+        if (parse_env_bool(nearestSky) == EnvBool::Invalid) {
+            fmt::print("MIRABILIS_IQ10_NEAREST_SKY='{}' is not a boolean\n", nearestSky);
+            abort();
+        }
+        _ssgi.nearestSkyControl = parse_env_bool(nearestSky) == EnvBool::On;
+        const EnvInt seed = parse_env_int(SDL_getenv("MIRABILIS_IQ9_SSGI_SEED"));
+        if (seed.status == EnvIntStatus::Invalid) {
+            fmt::print("MIRABILIS_IQ9_SSGI_SEED is not an integer\n");
+            abort();
+        }
+        _ssgi.seedOffset = static_cast<uint32_t>(seed.value);
+    }
     if (const char* sdfPath = SDL_getenv("MIRABILIS_VALIDATE_SDF")) {
         validate_sdf_bake(sdfPath);
     }
