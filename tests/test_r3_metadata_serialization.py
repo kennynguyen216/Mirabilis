@@ -56,7 +56,7 @@ parse_fields = validate_r3_capture.parse_fields
 POWERSHELL = shutil.which("powershell") or shutil.which("pwsh")
 # Windows PowerShell started from PowerShell 7 inherits its PSModulePath and then cannot
 # load its own modules (Get-FileHash goes missing), so children get the variable removed.
-POWERSHELL_ENV = {k: v for k, v in os.environ.items() if k != "PSModulePath"}
+POWERSHELL_ENV = {k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"}
 
 REVISION = "742c0a688d0cfa44622fcbaa47685fd60d3c4eda"
 BRANCH = "recovery/r3-matched-references"
