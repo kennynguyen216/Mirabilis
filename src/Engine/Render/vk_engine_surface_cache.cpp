@@ -909,6 +909,7 @@ void VulkanEngine::light_surface_cache()
     mix(&_sceneSdf.drawHash, sizeof(_sceneSdf.drawHash));
     mix(&_sceneSdf.fieldMin, sizeof(_sceneSdf.fieldMin));
     mix(&_sceneSdf.voxelSize, sizeof(_sceneSdf.voxelSize));
+    mix(&_sceneSdf.fieldMax, sizeof(_sceneSdf.fieldMax));
     mix(&_surfaceCache.drawHash, sizeof(_surfaceCache.drawHash));
     // The sun last (IQ13): when nothing before it changed, the sky and emitter
     // pages still hold every texel's light, and only the sun ray is traced
@@ -1325,6 +1326,7 @@ void VulkanEngine::build_surface_cache_lookup()
     header.fieldMin = glm::vec4(_sceneSdf.fieldMin, _sceneSdf.voxelSize);
     header.fieldMax = glm::vec4(_sceneSdf.fieldMax, 0.0f);
     header.sunDirection = glm::vec4(normalized_sun_direction(_shadow.sunlightDirection), 0.0f);
+    _surfaceCache.gridHeader = header;
 
     const auto upload = [&](const void* data, size_t bytes, AllocatedBuffer& buffer,
                             const void* prefix = nullptr, size_t prefixBytes = 0) {
@@ -1342,6 +1344,24 @@ void VulkanEngine::build_surface_cache_lookup()
     _surfaceCache.lookupValid = true;
     fmt::print("Surface cache lookup: {}x{}x{} cells of {:.2f} m, {} entries, fullest cell {} cards, depth tolerance {:.1f} cm\n",
         dims.x, dims.y, dims.z, cellSize, indices.size(), fullestCell, depthTolerance * 100.0f);
+}
+
+void VulkanEngine::refresh_surface_cache_field_bounds()
+{
+    // The header holds its own copy of the field bounds and voxel size, and the cache only
+    // rewrote it on a card recapture. Patch them here. Callers have just waited for the GPU,
+    // so nothing in flight reads the buffer. The lighting hash covers fieldMin and voxelSize,
+    // so the next light_surface_cache() relights with the new field.
+    if (!_surfaceCache.lookupValid || _surfaceCache.gridBuffer.info.pMappedData == nullptr) {
+        return;
+    }
+    SurfaceCacheGridHeader& header = _surfaceCache.gridHeader;
+    header.lookupParameters.x = std::max(
+        3.0f * _surfaceCache.texelSize,
+        _sceneSdf.fieldValid ? 1.5f * _sceneSdf.voxelSize : 0.0f);
+    header.fieldMin = glm::vec4(_sceneSdf.fieldMin, _sceneSdf.voxelSize);
+    header.fieldMax = glm::vec4(_sceneSdf.fieldMax, 0.0f);
+    std::memcpy(_surfaceCache.gridBuffer.info.pMappedData, &header, sizeof(header));
 }
 
 bool VulkanEngine::lumen_lite_ready() const

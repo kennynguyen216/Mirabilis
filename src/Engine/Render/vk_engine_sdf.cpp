@@ -674,6 +674,8 @@ void VulkanEngine::update_scene_sdf()
     pool.destroy_pools(_device);
     _sceneSdf.fieldValid = true;
     ++stats.sdf_rebuild_count;
+    // The surface-cache lookup header carries its own copy of these bounds.
+    refresh_surface_cache_field_bounds();
 
     finishStatus(fmt::format(
         "Field {}x{}x{} at {:.1f} cm voxels.",

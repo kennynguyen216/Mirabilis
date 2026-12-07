@@ -919,6 +919,8 @@ class VulkanEngine{
         // arbitrary world position.
         void measure_surface_cache_coverage();
         void build_surface_cache_lookup();
+        // Rewrites the scene field bounds in the lookup header after the field was rebuilt.
+        void refresh_surface_cache_field_bounds();
         // One budgeted radiosity update: the next cards in round-robin order
         // trace bounce rays and blend the result into the indirect page.
         // Recorded into the frame's command buffer; nothing waits on it.
@@ -1583,6 +1585,8 @@ class VulkanEngine{
             AllocatedBuffer gridBuffer{};
             AllocatedBuffer indexBuffer{};
             bool lookupValid{false};
+            // What was last written at the front of gridBuffer, so a field rebuild can patch the bounds.
+            SurfaceCacheGridHeader gridHeader{};
             VkDescriptorSetLayout compareLayout{};
             VkPipelineLayout comparePipelineLayout{};
             VkPipeline comparePipeline{};
