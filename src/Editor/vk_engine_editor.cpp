@@ -711,7 +711,9 @@ void VulkanEngine::draw_dirty_prompt()
     }
     ImGui::SameLine();
     if (ImGui::Button(quitting ? "Quit Without Saving" : "Discard Changes")) {
-        _sceneDocument.dirty = false;
+        // Only Quit may drop the flag now; a reload or open clears it itself once the load succeeds,
+        // so a failed load leaves the edited scene marked dirty.
+        if (quitting) _sceneDocument.dirty = false;
         proceed = true;
     }
     ImGui::SameLine();
