@@ -32,7 +32,7 @@ bool VulkanEngine::process_event(const SDL_Event& e)
 {
     // Close the window when the user presses Alt+F4 or clicks the X.
     if (e.type == SDL_QUIT) {
-        return true;
+        return request_quit();
     }
 
     if(e.type == SDL_WINDOWEVENT) {
@@ -58,6 +58,14 @@ bool VulkanEngine::process_event(const SDL_Event& e)
         if (!automated_run_environment() && !_editorMode) {
             set_editor_mode(true);
             return false;
+        }
+        // A popup (such as the unsaved-changes prompt) takes Esc as "close me".
+        if (!automated_run_environment() &&
+            ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel)) {
+            return false;
+        }
+        if (!automated_run_environment()) {
+            return request_quit();
         }
         if (!_editorMode && _scriptHost && _mouseCaptured && !ImGui::GetIO().WantCaptureKeyboard)
             _scriptHost->input().event(mirabilis::scripting::Key::Escape,true,e.key.repeat != 0);

@@ -1,4 +1,5 @@
 #include "vk_engine.h"
+#include "env_flags.h"
 
 #include <cmath>
 #include <filesystem>
@@ -255,6 +256,26 @@ bool VulkanEngine::load_editor_scene()
     _autoExposure.snap = true;
     fmt::print("Loaded editor scene: {}\n", path.string());
     return true;
+}
+
+bool VulkanEngine::request_quit()
+{
+    if (!_sceneDocument.dirty || automated_run_environment()) return true;
+    // The prompt is an editor panel, so leave Play first.
+    if (!_editorMode) set_editor_mode(true);
+    if (!_editorMode) return true; // could not leave Play; do not trap the user in a prompt nobody can see
+    _dirtyPrompt = {DirtyPromptAction::Quit, true, {}};
+    return false;
+}
+
+void VulkanEngine::request_scene_load(DirtyPromptAction action, std::string_view sceneName)
+{
+    if (_sceneDocument.dirty && !automated_run_environment()) {
+        _dirtyPrompt = {action, true, std::string(sceneName)};
+        return;
+    }
+    if (action == DirtyPromptAction::Reload) load_editor_scene();
+    else if (action == DirtyPromptAction::OpenScene) load_editor_scene_named(sceneName);
 }
 
 bool VulkanEngine::load_editor_scene_named(std::string_view sceneName)

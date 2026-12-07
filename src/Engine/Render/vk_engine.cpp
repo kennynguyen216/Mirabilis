@@ -878,7 +878,8 @@ void VulkanEngine::cleanup()
         // The explicit File > Save Scene command is still useful for named
         // checkpoints, but closing the editor should not discard unsaved
         // level construction work.
-        if (_sceneDocument.dirty && !SDL_getenv("MIRABILIS_TEST_FRAMES")) {
+        // Only for automated runs: an interactive run asked before it got here (request_quit).
+        if (_sceneDocument.dirty && !SDL_getenv("MIRABILIS_TEST_FRAMES") && automated_run_environment()) {
             save_editor_scene();
         }
 
@@ -1775,6 +1776,7 @@ void VulkanEngine::run(){
             }
             bQuit = process_event(e) || bQuit;
         }
+        if (_quitConfirmed) bQuit = true;
         if (_scriptHost) {
             const auto ref=testReload ? _scene.get(3) : EntityRef{};
             const auto epoch=_scene.epoch();

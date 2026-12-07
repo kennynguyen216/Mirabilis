@@ -694,6 +694,41 @@ void VulkanEngine::select_scene_object_at_screen_position(
     }
 }
 
+void VulkanEngine::draw_dirty_prompt()
+{
+    if (_dirtyPrompt.openNextFrame) {
+        ImGui::OpenPopup("Unsaved Changes");
+        _dirtyPrompt.openNextFrame = false;
+    }
+    if (!ImGui::BeginPopupModal("Unsaved Changes", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        return;
+    }
+    const bool quitting = _dirtyPrompt.action == DirtyPromptAction::Quit;
+    ImGui::Text("%s has unsaved changes.", _sceneDocument.activeFilename.c_str());
+    bool proceed = false;
+    if (ImGui::Button(quitting ? "Save and Quit" : "Save and Continue")) {
+        proceed = save_editor_scene();
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(quitting ? "Quit Without Saving" : "Discard Changes")) {
+        _sceneDocument.dirty = false;
+        proceed = true;
+    }
+    ImGui::SameLine();
+    bool cancel = ImGui::Button("Cancel");
+    if (proceed || cancel) {
+        const DirtyPromptState chosen = _dirtyPrompt;
+        _dirtyPrompt = {};
+        ImGui::CloseCurrentPopup();
+        if (proceed) {
+            if (chosen.action == DirtyPromptAction::Quit) _quitConfirmed = true;
+            else if (chosen.action == DirtyPromptAction::Reload) load_editor_scene();
+            else if (chosen.action == DirtyPromptAction::OpenScene) load_editor_scene_named(chosen.sceneName);
+        }
+    }
+    ImGui::EndPopup();
+}
+
 void VulkanEngine::draw_editor_menu()
 {
     if (!ImGui::BeginMainMenuBar()) {
@@ -715,7 +750,7 @@ void VulkanEngine::draw_editor_menu()
             ImGui::OpenPopup("Save Scene As");
         }
         if (ImGui::MenuItem("Reload Current Scene")) {
-            load_editor_scene();
+            request_scene_load(DirtyPromptAction::Reload);
         }
         if (ImGui::BeginMenu("Open Scene")) {
             std::vector<std::string> sceneFilenames;
@@ -739,7 +774,7 @@ void VulkanEngine::draw_editor_menu()
                         filename.c_str(),
                         nullptr,
                         filename == _sceneDocument.activeFilename)) {
-                    load_editor_scene_named(filename);
+                    request_scene_load(DirtyPromptAction::OpenScene, filename);
                 }
             }
             ImGui::EndMenu();
@@ -1016,6 +1051,8 @@ void VulkanEngine::draw_editor_menu()
         set_editor_mode(false);
     }
     ImGui::EndMainMenuBar();
+
+    draw_dirty_prompt();
 
     if (ImGui::BeginPopupModal(
             "Save Scene As", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {

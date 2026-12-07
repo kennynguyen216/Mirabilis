@@ -1054,6 +1054,13 @@ class VulkanEngine{
         bool save_editor_scene_as(std::string_view sceneName);
         bool load_editor_scene();
         bool load_editor_scene_named(std::string_view sceneName);
+        // Quit, Reload and Open Scene throw away unsaved edits. These run the action at once
+        // when nothing would be lost (or in an automated run) and otherwise ask first.
+        // What the "Unsaved Changes" prompt will do once the user has chosen.
+        enum class DirtyPromptAction { None, Quit, Reload, OpenScene };
+        bool request_quit();
+        void request_scene_load(DirtyPromptAction action, std::string_view sceneName = {});
+        void draw_dirty_prompt();
         void restore_last_editor_scene_name();
         void assign_scene_asset(EntityRef object, SceneAssetKind assetKind);
         MaterialInstance* resolve_scene_material(EntityRef object);
@@ -1124,6 +1131,13 @@ class VulkanEngine{
             std::string activeFilename{"sandbox.json"};
         };
         SceneDocumentState _sceneDocument;
+        struct DirtyPromptState {
+            DirtyPromptAction action{DirtyPromptAction::None};
+            bool openNextFrame{false};
+            std::string sceneName; // for OpenScene
+        };
+        DirtyPromptState _dirtyPrompt;
+        bool _quitConfirmed{false};
         struct EditorInputState {
             std::array<char, 64> sceneName{};
             std::array<char, 260> gltfPath{};
