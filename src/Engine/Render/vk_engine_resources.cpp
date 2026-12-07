@@ -868,7 +868,8 @@ AllocatedImage VulkanEngine::create_image(
         format == VK_FORMAT_D16_UNORM ||
         format == VK_FORMAT_X8_D24_UNORM_PACK32) {
         aspect = VK_IMAGE_ASPECT_DEPTH_BIT;
-    } else if (format == VK_FORMAT_D32_SFLOAT_S8_UINT) {
+    } else if (format == VK_FORMAT_D32_SFLOAT_S8_UINT ||
+               format == VK_FORMAT_D24_UNORM_S8_UINT) {
         aspect = VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT;
     }
     VkImageViewCreateInfo viewInfo = vkinit::imageview_create_info(
